@@ -100,17 +100,33 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Установить платформы и build-tools
+      # На раннерах GitHub Android SDK уже установлен ($ANDROID_HOME),
+      # докачиваем только нужные платформы и build-tools через sdkmanager.
+      - name: Установить платформы и build-tools Android SDK
         run: |
-          set -euo pipefail
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --install \
+          set +e
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          echo "sdkmanager: $SDKMANAGER (ANDROID_HOME=$ANDROID_HOME)"
+          yes | "$SDKMANAGER" --licenses > sdk-install.txt 2>&1
+          "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-34" "platforms;android-35" \
-            "build-tools;34.0.0" "build-tools;35.0.0"
+            "build-tools;34.0.0" "build-tools;35.0.0" >> sdk-install.txt 2>&1
+          CODE=$?
+          cat sdk-install.txt
+          grep -iE "error|failed|exception" sdk-install.txt \
+            | head -n 30 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          exit "$CODE"
+
+      - name: Сохранить лог установки Android SDK
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-sdk-log
+          path: sdk-install.txt
+          if-no-files-found: ignore
 
       - name: Setup Godot 4.8
         uses: ./.github/actions/setup-godot

@@ -122,5 +122,5 @@ func _process(delta: float) -> void:
         _visual_root.position.y = -0.42 + sin(_time * 1.1 + _phase) * 0.008
 
 
-func affine_to_lift(lift: float) -> float:
+func _lift_to_pitch(lift: float) -> float:
     return -0.77 - lift

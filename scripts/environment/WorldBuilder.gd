@@ -394,7 +394,7 @@ func _park_car(pos: Vector3, yaw_deg: float, color: Color, zhiguli: bool) -> voi
 
 
 func _build_hedge_perimeter() -> void:
-    var hedge_mat := _mats["leaf_dark"]
+    var hedge_mat: Material = _mats["leaf_dark"] as Material
     # Север за домом.
     _box(Vector3(84, 1.5, 1.0), Vector3(2, 0.75, -24.5), hedge_mat)
     # Запад и восток — сплошные до южной границы (переулок за гаражами внутри периметра).
@@ -490,7 +490,7 @@ func _build_floor_walls(base_y: float, floor_idx: int) -> void:
     # Северная стена: окна с коллизией стекла (выйти нельзя).
     cursor = BLD_X1
     for cx in [-16.0, -10.0, -4.0, 2.0, 8.0, 14.0]:
-        var le := cx - 0.8
+        var le: float = float(cx) - 0.8
         if le > cursor:
             _box(Vector3(le - cursor, FLOOR_H, 0.36), Vector3((cursor + le) * 0.5, base_y + FLOOR_H * 0.5, north_z), mat_out)
         _box(Vector3(1.6, sill_y - base_y, 0.36), Vector3(cx, base_y + (sill_y - base_y) * 0.5, north_z), mat_out)
@@ -654,7 +654,7 @@ func _build_apartment() -> void:
     _build_corridor_floor(FLOOR_H * 2.0, 2)
 
     # Ванная: перегородки с проёмом.
-    var bath_wall := _mats["tile_bath"]
+    var bath_wall: Material = _mats["tile_bath"] as Material
     # Восточная стена ванной с дверным проёмом z -17.2..-16.2.
     _box(Vector3(0.16, FLOOR_H, 2.3), Vector3(-8.5, fy + FLOOR_H * 0.5, -18.35), bath_wall)
     _box(Vector3(0.16, FLOOR_H, 0.7), Vector3(-8.5, fy + FLOOR_H * 0.5, -15.85), bath_wall)

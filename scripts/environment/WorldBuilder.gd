@@ -122,6 +122,8 @@ func _tex_mat(tex: Texture2D, tint: Color, roughness: float) -> StandardMaterial
 
 # ---------------------------------------------------------------- примитивы
 func _box(size: Vector3, pos: Vector3, material: Material, collision: bool = true, rotation_deg: Vector3 = Vector3.ZERO, shadows: bool = true) -> MeshInstance3D:
+    # Защита от вырожденных сегментов стен (отрицательные размеры недопустимы для BoxShape3D).
+    size = Vector3(maxf(size.x, 0.02), maxf(size.y, 0.02), maxf(size.z, 0.02))
     var mi := MeshInstance3D.new()
     var bm := BoxMesh.new()
     bm.size = size

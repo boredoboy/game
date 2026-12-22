@@ -15,7 +15,9 @@
 
 ### Сборка через GitHub Actions
 
-При каждом `push` и `pull request` workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) сам скачивает Godot 4.8-stable и экспортные шаблоны (composite action [`.github/actions/setup-godot`](.github/actions/setup-godot/action.yml)), запускает headless-тесты и экспортирует игру пресетом `Windows Desktop` в `build/windows/ALTMAN_32GB.exe` (PCK вшит в `.exe`). Готовый файл можно скачать как artifact **ALTMAN_32GB-windows-x86_64** на странице завершённого запуска (вкладка **Actions** → выберите запуск → Artifacts). При пуше тега `v*` workflow дополнительно создаёт GitHub Release с `.exe`.
+При каждом `push` и `pull request` workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) сам скачивает Godot 4.8-stable и экспортные шаблоны (composite action [`.github/actions/setup-godot`](.github/actions/setup-godot/action.yml)), запускает headless-тесты и экспортирует игру пресетами `Windows Desktop` (`build/windows/ALTMAN_32GB.exe`, PCK вшит в `.exe`) и `Android` (`build/android/ALTMAN_32GB_android.apk`, arm64). Готовые файлы можно скачать как artifacts **ALTMAN_32GB-windows-x86_64** и **ALTMAN_32GB-android** на странице завершённого запуска (вкладка **Actions** → выберите запуск → Artifacts). При пуше тега `v*` workflow дополнительно создаёт GitHub Release с обоими файлами — Android-версия релизится, например, тегом `v1.0.0-android` ([готовый релиз](https://github.com/boredoboy/game/releases/tag/v1.0.0-android), APK подписан отладочным ключом и ставится с телефона после разрешения установки из неизвестных источников).
+
+**Android-управление**: виртуальный джойстик слева (толкнуть до упора — бег), обзор пальцем справа, экранные кнопки E / ПРЫЖОК / ПРИСЕД / ТЕЛЕФОН / РЮКЗАК / ПАУЗА.
 
 Из командной строки:
 
@@ -42,6 +44,7 @@ godot --headless --path . --script tests/run_tests.gd
 | 1–5, колесо мыши | Слоты инвентаря |
 | Esc | Пауза / закрыть телефон, инвентарь, настройки |
 | F1 | Дебаг-панель (только редактор/debug-запуск с `--debug-tools`) |
+| Касание (Android) | Джойстик слева, обзор пальцем справа, экранные кнопки справа внизу |
 
 ## Как пройти за 10 минут (подсказки без спойлеров финала)
 

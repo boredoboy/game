@@ -2,6 +2,7 @@ extends SceneTree
 ## Deterministic screenshot capture: Godot SceneTree async lifecycle, fixed camera marks.
 var scene_path := "res://scenes/main/game.tscn"
 var prefix := "game"
+var requested_view := "all"
 
 
 func _initialize() -> void:
@@ -10,6 +11,8 @@ func _initialize() -> void:
         scene_path = str(args[0])
     if args.size() > 1:
         prefix = str(args[1])
+    if args.size() > 2:
+        requested_view = str(args[2])
     await process_frame
     var packed := load(scene_path) as PackedScene
     if packed == null:
@@ -56,6 +59,8 @@ func _initialize() -> void:
     ]
     var head: Node3D = player.get("head")
     for view in views:
+        if requested_view != "all" and requested_view != str(view["name"]):
+            continue
         player.global_position = view["pos"]
         player.rotation = Vector3(0, view["yaw"], 0)
         if head != null:

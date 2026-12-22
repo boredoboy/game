@@ -59,8 +59,12 @@ jobs:
           if-no-files-found: ignore
 
   screenshots:
-    name: Скриншоты игры (визуальная ревизия)
+    name: "Скриншот · ${{ matrix.view }}"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [menu, apartment, yard, roof, entrance, garages, sam_closeup]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -71,28 +75,27 @@ jobs:
       - name: Импорт проекта
         run: '"$GODOT_BIN" --headless --path . --import'
 
-      - name: Снять скриншоты меню и игры (Xvfb + OpenGL)
+      - name: Снять скриншот выбранной сцены/точки обзора
+        env:
+          VIEW: ${{ matrix.view }}
         run: |
-          set +e
+          set -e
           command -v xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y xvfb)
           mkdir -p shots
+          if [ "$VIEW" = menu ]; then SCENE=res://scenes/main/main_menu.tscn; else SCENE=res://scenes/main/game.tscn; fi
           xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
             --rendering-driver opengl3 --resolution 320x180 \
-            --script tests/take_screenshots.gd -- res://scenes/main/main_menu.tscn menu
-          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
-            --rendering-driver opengl3 --resolution 320x180 \
-            --script tests/take_screenshots.gd -- res://scenes/main/game.tscn game
-          ls -lh shots/
+            --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW"
+          test -n "$(find shots -name '*.jpg' -print -quit)"
           python3 tests/encode_shots.py > shots-annotations.txt
-          wc -l shots-annotations.txt
           cat shots-annotations.txt
 
-      - name: Загрузить скриншоты как artifact
+      - name: Загрузить скриншот как artifact
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshot-${{ matrix.view }}
           path: shots/*.jpg
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   export-windows:
     name: Экспорт Windows Desktop x86_64

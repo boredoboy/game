@@ -338,7 +338,7 @@ func _connect_signals() -> void:
         var door := door_value as Door
         if door != null:
             door.door_moved.connect(_on_door_moved)
-            door.locked_attempt.connect(_on_door_locked_attempt)
+            door.door_locked_attempt.connect(_on_door_locked_attempt)
 
 
 func _connect_world_interactables() -> void:
@@ -403,7 +403,7 @@ func _ensure_dust_particles() -> void:
     mat.albedo_color = Color(0.9, 0.9, 0.95, 0.35)
     mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
     mesh.material = mat
-    particles.draw_pass_1 = mesh
+    particles.mesh = mesh # у CPUParticles3D свойство называется mesh, не draw_pass_1
     particles.position = Vector3(0, 3.5, 2)
     particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     world_builder.add_child(particles)

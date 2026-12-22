@@ -101,7 +101,6 @@ func _build_body() -> void:
     interact_ray = RayCast3D.new()
     interact_ray.name = "InteractRay"
     interact_ray.target_position = Vector3(0, 0, -2.8)
-    interact_ray.collision_layer = 0
     interact_ray.collision_mask = 12 # Interactable (4) + Item (8)
     interact_ray.collide_with_areas = true
     interact_ray.collide_with_bodies = true

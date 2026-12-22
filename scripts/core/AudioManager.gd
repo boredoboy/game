@@ -89,11 +89,11 @@ func play_sfx_3d(stream_name: String, world_pos: Vector3, volume_db: float = 0.0
     var player := AudioStreamPlayer3D.new()
     player.bus = "SFX"
     player.stream = get_stream(stream_name)
-    player.global_position = world_pos
     player.volume_db = volume_db
     player.max_distance = max_distance
     player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
     add_child(player)
+    player.global_position = world_pos # только после добавления в дерево, иначе позиция игнорируется
     player.finished.connect(func() -> void: player.queue_free())
     player.play()
 

@@ -180,6 +180,36 @@ jobs:
           ls -lh build/android/ || true
           exit "$CODE"
 
+      # Godot-экспорт без gradle не всегда даёт корректно подписанный APK
+      # (на Android 14 такой пакет отклоняется при установке), поэтому явно
+      # выравниваем, переподписываем отладочным ключом и проверяем подпись.
+      - name: Выровнять, переподписать и проверить APK
+        run: |
+          set +e
+          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          echo "build-tools: $BT"
+          APK="build/android/ALTMAN_32GB_android.apk"
+          "$BT/zipalign" -v -f 4 "$APK" "$APK.aligned" > zipalign.txt 2>&1
+          CODE=$?
+          if [ $CODE -ne 0 ]; then cat zipalign.txt; echo "::error::zipalign failed"; exit $CODE; fi
+          mv "$APK.aligned" "$APK"
+          "$BT/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            "$APK"
+          CODE=$?
+          if [ $CODE -ne 0 ]; then echo "::error::apksigner sign failed"; exit $CODE; fi
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > verify.txt 2>&1
+          CODE=$?
+          cat verify.txt
+          if [ $CODE -ne 0 ]; then echo "::error::APK verification failed"; exit $CODE; fi
+          "$BT/aapt2" dump badging "$APK" > badging.txt 2>&1
+          grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^native-code:|^application-label:" badging.txt \
+            | while IFS= read -r line; do echo "::warning::APK: $line"; done
+          ls -lh build/android/
+
       - name: Сохранить лог экспорта Android
         if: failure()
         uses: actions/upload-artifact@v4

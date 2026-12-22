@@ -1339,7 +1339,7 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
         "lift_call":
             _call_lift()
         "neighbor_door":
-            var floor_y := floor(player.global_position.y / 3.2) * 3.2
+            var floor_y: float = floorf(player.global_position.y / 3.2) * 3.2
             var npos := Vector3(10.5, floor_y + 1.2, -19.2)
             AudioManager.play_sfx_3d("knock", npos, -8.0, 12.0)
             noise_manager.emit_noise(npos, 8.0, "knock", 0.8)
@@ -1894,7 +1894,7 @@ func _on_drone_alarm(pos: Vector3) -> void:
 func _on_random_event(event_id: String) -> void:
     match event_id:
         "neighbor":
-            var floor_y := floor(player.global_position.y / 3.2) * 3.2
+            var floor_y: float = floorf(player.global_position.y / 3.2) * 3.2
             var npos := Vector3(10.5, floor_y + 1.2, -19.2)
             AudioManager.play_sfx_3d("knock", npos, -10.0, 12.0)
             noise_manager.emit_noise(npos, 7.0, "neighbor", 0.8)
@@ -2158,7 +2158,7 @@ func execute_debug_command(raw: String) -> void:
     if not hud.debug_panel.tools_allowed:
         hud.show_toast("Дебаг недоступен в релизной сборке.", 3.0, Color(1.0, 0.6, 0.5))
         return
-    var parts := raw.strip_edges().to_lower().split(" ", false)
+    var parts: PackedStringArray = raw.strip_edges().to_lower().split(" ", false)
     if parts.is_empty():
         return
     var cmd := str(parts[0])

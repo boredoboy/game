@@ -19,6 +19,7 @@ var post_process_enabled: bool = true
 var fps_limit: int = 0 # 0 = без ограничения
 var shadow_quality: String = "medium"
 var texture_quality: String = "medium"
+var window_resolution: String = "1280x720" # формат "WxH", применяется в оконном режиме
 
 
 func _init() -> void:
@@ -95,6 +96,7 @@ func load_settings() -> void:
     fps_limit = int(cfg.get_value("graphics", "fps_limit", fps_limit))
     shadow_quality = str(cfg.get_value("graphics", "shadow_quality", shadow_quality))
     texture_quality = str(cfg.get_value("graphics", "texture_quality", texture_quality))
+    window_resolution = str(cfg.get_value("graphics", "window_resolution", window_resolution))
 
 
 func save_settings() -> void:
@@ -113,6 +115,7 @@ func save_settings() -> void:
     cfg.set_value("graphics", "fps_limit", fps_limit)
     cfg.set_value("graphics", "shadow_quality", shadow_quality)
     cfg.set_value("graphics", "texture_quality", texture_quality)
+    cfg.set_value("graphics", "window_resolution", window_resolution)
     cfg.save(SETTINGS_PATH)
 
 

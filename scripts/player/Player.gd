@@ -13,6 +13,7 @@ const WALK_SPEED: float = 3.4
 const SPRINT_SPEED: float = 5.7
 const CROUCH_SPEED: float = 1.7
 const GRAVITY_MULT: float = 1.45
+const TouchControlsScript := preload("res://scripts/player/TouchControls.gd")
 
 var input_enabled: bool = true
 var hidden: bool = false
@@ -41,10 +42,25 @@ var _hidden_yaw_offset: float = 0.0
 var _hidden_pitch_offset: float = 0.0
 var _hidden_entry_pitch: float = 0.0
 var _built: bool = false
+var _touch_move: Vector2 = Vector2.ZERO
+var _touch_sprint: bool = false
+var _touch_controls: Node = null
 
 
 func _ready() -> void:
     _ensure_built()
+    _setup_touch_controls()
+
+
+func _setup_touch_controls() -> void:
+    if _touch_controls != null:
+        return
+    if not DisplayServer.is_touchscreen_available():
+        return
+    _touch_controls = TouchControlsScript.new()
+    _touch_controls.name = "TouchControls"
+    add_child(_touch_controls)
+    _touch_controls.call("setup", self)
 
 
 func _ensure_built() -> void:
@@ -113,7 +129,37 @@ func reset_player(spawn_pos: Vector3, yaw_degrees: float) -> void:
 
 
 func set_mouse_captured(captured: bool) -> void:
+    if DisplayServer.is_touchscreen_available():
+        Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+        return
     Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+## Сенсорный ввод (Android): вектор джойстика в тех же осях, что и WASD
+## (x — вправо, y — назад; вверх по экрану даёт отрицательный y = вперёд).
+func set_touch_move(stick: Vector2) -> void:
+    _touch_move = stick.limit_length(1.0)
+    _touch_sprint = stick.length() > 0.92
+
+
+## Обзор пальцем: relative в пикселях, чувствительность как у мыши (чуть выше).
+func apply_look_pixels(relative: Vector2) -> void:
+    if not input_enabled:
+        return
+    var sens := 0.0022
+    if has_node("/root/Settings"):
+        sens = float(get_node("/root/Settings").get("mouse_sensitivity"))
+    sens *= 1.7
+    if hidden:
+        _hidden_yaw_offset = clampf(_hidden_yaw_offset - relative.x * sens, -0.62, 0.62)
+        _hidden_pitch_offset = clampf(_hidden_pitch_offset - relative.y * sens, -0.45, 0.5)
+        if head != null:
+            head.rotation = Vector3(_hidden_entry_pitch + _hidden_pitch_offset, _hidden_yaw_offset, 0)
+        return
+    rotate_y(-relative.x * sens)
+    _pitch = clampf(_pitch - relative.y * sens, deg_to_rad(-86.0), deg_to_rad(86.0))
+    if head != null:
+        head.rotation.x = _pitch
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -143,11 +189,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func is_sprinting_now() -> bool:
-    return input_enabled and not hidden and Input.is_action_pressed("sprint") and _is_moving_intent()
+    return input_enabled and not hidden and (Input.is_action_pressed("sprint") or _touch_sprint) and _is_moving_intent()
 
 
 func _is_moving_intent() -> bool:
-    return Input.get_axis("move_left", "move_right") != 0.0 or Input.get_axis("move_forward", "move_back") != 0.0
+    return Input.get_axis("move_left", "move_right") != 0.0 or Input.get_axis("move_forward", "move_back") != 0.0 or _touch_move.length() > 0.05
 
 
 func get_move_speed() -> float:
@@ -314,7 +360,7 @@ func _physics_process(delta: float) -> void:
             _regen_stamina(delta)
     else:
         var input_vec_tmp := _read_input_vector()
-        sprinting = input_enabled and Input.is_action_pressed("sprint") and input_vec_tmp.length() > 0.1 and stamina > 1.0 and not warming and _crouch_amount < 0.4
+        sprinting = input_enabled and (Input.is_action_pressed("sprint") or _touch_sprint) and input_vec_tmp.length() > 0.1 and stamina > 1.0 and not warming and _crouch_amount < 0.4
         if sprinting:
             stamina = maxf(0.0, stamina - 21.0 * delta)
             _stamina_delay = 0.9
@@ -409,7 +455,8 @@ func _read_input_vector() -> Vector2:
     var x := Input.get_axis("move_left", "move_right")
     var y := Input.get_axis("move_forward", "move_back")
     # Input.get_axis(forward, back): вперёд даёт отрицательный Y — так и нужно для базиса.
-    return Vector2(x, y)
+    var combined := Vector2(x, y) + _touch_move
+    return combined.limit_length(1.0)
 
 
 func _resolve_surface() -> void:

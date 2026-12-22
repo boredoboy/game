@@ -40,6 +40,11 @@ common/physics_ticks_per_second=60
 3d_physics/layer_4="Item"
 3d_physics/layer_5="Enemy"
 
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+pointing/emulate_touch_from_mouse=false
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

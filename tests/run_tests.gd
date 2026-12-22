@@ -37,6 +37,8 @@ func _process(_delta: float) -> bool:
         return false
     # Вторая кадра: _ready игровой сцены уже отработал, проверяем состав мира.
     _check(get_first_node_in_group("player") != null, "игрок появился в игровой сцене")
+    var player_node := get_first_node_in_group("player")
+    _check(player_node != null and player_node.has_method("set_touch_move") and player_node.has_method("apply_look_pixels"), "сенсорное управление игрока доступно (Android)")
     _check(get_first_node_in_group("sam") != null, "Сэм появился в игровой сцене")
     _check(get_first_node_in_group("navigation") != null, "граф навигации построен")
     print("ИТОГО: пройдено %d, провалено %d" % [_passed, _failed])

@@ -419,7 +419,8 @@ func _refresh_input_state() -> void:
         return
     var blocking := _ui_blocking()
     player.input_enabled = not blocking
-    if blocking:
+    if blocking or DisplayServer.is_touchscreen_available():
+        # На сенсорном устройстве мышь не захватываем: обзор — пальцем, курсор не нужен.
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     else:
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

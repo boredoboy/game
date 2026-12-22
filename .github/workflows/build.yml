@@ -77,10 +77,10 @@ jobs:
           command -v xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y xvfb)
           mkdir -p shots
           xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
-            --rendering-driver opengl3 --resolution 640x360 \
+            --rendering-driver opengl3 --resolution 320x180 \
             --script tests/take_screenshots.gd -- res://scenes/main/main_menu.tscn menu
           xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
-            --rendering-driver opengl3 --resolution 640x360 \
+            --rendering-driver opengl3 --resolution 320x180 \
             --script tests/take_screenshots.gd -- res://scenes/main/game.tscn game
           ls -lh shots/
           python3 tests/encode_shots.py > shots-annotations.txt

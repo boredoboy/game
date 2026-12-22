@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "keys"
+display_name = "Ключи от квартиры"
+description = "Ключи. С ними дверь квартиры можно запереть — Сэму это не понравится."
+mesh_kind = "keys"
+color = Color(0.85, 0.7, 0.3, 1)
+stackable = false
+max_stack = 1
+usable = false
+mass = 0.08

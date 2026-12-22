@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "ddr5"
+display_name = "DDR5 32 ГБ"
+description = "Свежая память 32 ГБ / 6000+ МГц. Источник мегагерц, который ищет Сэм."
+mesh_kind = "ram"
+color = Color(0.12, 0.55, 0.25, 1)
+stackable = false
+max_stack = 1
+usable = true
+mass = 0.08

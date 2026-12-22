@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "tea"
+display_name = "Чай (пакетик)"
+description = "Пакетик чая. С кружкой и кипятком превращается в успокоение."
+mesh_kind = "tea"
+color = Color(0.75, 0.6, 0.35, 1)
+stackable = true
+max_stack = 9
+usable = false
+mass = 0.02

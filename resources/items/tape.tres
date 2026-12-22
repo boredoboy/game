@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "tape"
+display_name = "Изолента"
+description = "Синяя изолента. Универсальный ответ на любой вопрос."
+mesh_kind = "tape"
+color = Color(0.15, 0.25, 0.75, 1)
+stackable = false
+max_stack = 1
+usable = true
+mass = 0.06

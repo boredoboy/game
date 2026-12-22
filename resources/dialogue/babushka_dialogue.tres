@@ -1,0 +1,4 @@
+[gd_resource type="Resource" load_steps=1 format=3]
+
+[resource]
+dialogue_note = "Диалоги бабушек заданы в GameManager._start_babushka_dialogue и BabushkaInformant."

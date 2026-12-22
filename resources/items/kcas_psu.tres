@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "kcas_psu"
+display_name = "Блок питания KCAS"
+description = "Дешёвый БП KCAS из коробки у двери. Что может пойти не так?"
+mesh_kind = "psu"
+color = Color(0.75, 0.2, 0.15, 1)
+stackable = false
+max_stack = 1
+usable = true
+mass = 1.4

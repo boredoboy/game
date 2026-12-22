@@ -13,6 +13,10 @@
 3. Нажми **F5** (главная сцена уже назначена — `scenes/main/main_menu.tscn`) или **F6** на сцене `scenes/main/game.tscn`.
 4. Для сборки `.exe` установи экспортные шаблоны Windows x86_64 (**Editor → Manage Export Templates**) и используй готовый пресет `Windows Desktop` из `export_presets.cfg` (Project → Export). Готовый бинарник в репозитории не лежит — шаблоны скачиваются с сайта Godot.
 
+### Сборка через GitHub Actions
+
+При каждом `push` и `pull request` workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) сам скачивает Godot 4.8-stable и экспортные шаблоны (composite action [`.github/actions/setup-godot`](.github/actions/setup-godot/action.yml)), запускает headless-тесты и экспортирует игру пресетом `Windows Desktop` в `build/windows/ALTMAN_32GB.exe` (PCK вшит в `.exe`). Готовый файл можно скачать как artifact **ALTMAN_32GB-windows-x86_64** на странице завершённого запуска (вкладка **Actions** → выберите запуск → Artifacts). При пуше тега `v*` workflow дополнительно создаёт GitHub Release с `.exe`.
+
 Из командной строки:
 
 ```bash

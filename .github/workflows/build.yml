@@ -1,0 +1,86 @@
+# Сборка игры PROJECT: ALTMAN_32GB (Godot 4.8, Windows x86_64).
+#
+# Что происходит при каждом push / pull request:
+#   1. job "tests" — headless-автотесты tests/run_tests.gd;
+#   2. job "export-windows" — экспорт пресета "Windows Desktop"
+#      в build/windows/ALTMAN_32GB.exe и загрузка .exe как artifact
+#      (скачивается со страницы запуска во вкладке Actions).
+# При пуше тега v* дополнительно создаётся GitHub Release с .exe.
+name: Build Windows (Godot 4.8)
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Headless-тесты
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: ./.github/actions/setup-godot
+
+      - name: Импорт проекта
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Запуск автотестов
+        run: '"$GODOT_BIN" --headless --path . --script tests/run_tests.gd'
+
+  export-windows:
+    name: Экспорт Windows Desktop x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: ./.github/actions/setup-godot
+
+      - name: Импорт проекта
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Экспорт игры (пресет Windows Desktop)
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows
+          "$GODOT_BIN" --headless --path . \
+            --export-release "Windows Desktop" \
+            "build/windows/ALTMAN_32GB.exe"
+          ls -lh build/windows/
+
+      - name: Загрузить .exe как artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALTMAN_32GB-windows-x86_64
+          path: build/windows/
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release (только для тегов v*)
+    needs: export-windows
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Скачать artifact сборки
+        uses: actions/download-artifact@v4
+        with:
+          name: ALTMAN_32GB-windows-x86_64
+          path: dist
+
+      - name: Создать GitHub Release с игрой
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ALTMAN_32GB ${{ github.ref_name }}
+          files: dist/*
+          fail_on_no_files: true

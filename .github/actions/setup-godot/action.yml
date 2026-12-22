@@ -1,0 +1,54 @@
+# Скачивает Godot 4.8-stable (Linux x86_64, headless) и официальные
+# экспортные шаблоны той же версии из релизов godotengine/godot,
+# устанавливает шаблоны в профиль пользователя и экспортирует
+# переменную окружения GODOT_BIN с путём к бинарнику движка.
+name: Setup Godot 4.8
+description: Скачать Godot 4.8-stable и экспортные шаблоны для CI
+
+inputs:
+  godot-version:
+    description: Версия Godot в формате GitHub-релиза (без префикса v)
+    required: false
+    default: "4.8-stable"
+
+runs:
+  using: composite
+  steps:
+    - name: Скачать Godot ${{ inputs.godot-version }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        VERSION="${{ inputs.godot-version }}"
+        BIN_DIR="$RUNNER_TEMP/godot"
+        mkdir -p "$BIN_DIR"
+        cd "$BIN_DIR"
+        curl -L --fail --retry 3 --retry-delay 5 \
+          -o godot.zip \
+          "https://github.com/godotengine/godot/releases/download/${VERSION}/Godot_v${VERSION}_linux.x86_64.zip"
+        unzip -q godot.zip
+        mv "Godot_v${VERSION}_linux.x86_64" godot
+        chmod +x godot
+        echo "GODOT_BIN=$BIN_DIR/godot" >> "$GITHUB_ENV"
+        "$BIN_DIR/godot" --version
+
+    - name: Установить экспортные шаблоны ${{ inputs.godot-version }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        VERSION="${{ inputs.godot-version }}"
+        # Каталог шаблонов: "4.8.stable" для релиза 4.8-stable.
+        TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${VERSION%-stable}.stable"
+        mkdir -p "$TEMPLATE_DIR"
+        cd "$RUNNER_TEMP/godot"
+        curl -L --fail --retry 3 --retry-delay 5 \
+          -o templates.tpz \
+          "https://github.com/godotengine/godot/releases/download/${VERSION}/Godot_v${VERSION}_export_templates.tpz"
+        mkdir -p unpack
+        unzip -q templates.tpz -d unpack
+        # Внутри .tpz файлы шаблонов лежат в подкаталоге templates/ —
+        # находим каталог с windows-шаблоном и копируем всё содержимое.
+        SRC_DIR="$(dirname "$(find unpack -name 'windows_release_x86_64.exe' | head -n 1)")"
+        test -n "$SRC_DIR" && test -d "$SRC_DIR"
+        cp -a "$SRC_DIR/." "$TEMPLATE_DIR/"
+        echo "Шаблоны установлены в $TEMPLATE_DIR:"
+        ls "$TEMPLATE_DIR" | head -n 20

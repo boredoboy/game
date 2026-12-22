@@ -33,7 +33,30 @@ jobs:
         run: '"$GODOT_BIN" --headless --path . --import'
 
       - name: Запуск автотестов
-        run: '"$GODOT_BIN" --headless --path . --script tests/run_tests.gd'
+        run: |
+          set +e
+          "$GODOT_BIN" --headless --path . --script tests/run_tests.gd > test-output.txt 2>&1
+          CODE=$?
+          cat test-output.txt
+          # Провалы и ошибки — в аннотации запуска и в summary (видно без логов).
+          grep -E "FAIL:|SCRIPT ERROR|ERROR:|ИТОГО:" test-output.txt \
+            | head -n 50 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          {
+            echo "## Автотесты (код выхода $CODE)"
+            echo '```'
+            tail -n 40 test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$CODE"
+
+      - name: Сохранить полный лог тестов
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: test-output.txt
+          if-no-files-found: ignore
 
   export-windows:
     name: Экспорт Windows Desktop x86_64

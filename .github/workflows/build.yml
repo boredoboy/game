@@ -107,16 +107,15 @@ jobs:
           set +e
           SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
           echo "sdkmanager: $SDKMANAGER (ANDROID_HOME=$ANDROID_HOME)"
-          yes | "$SDKMANAGER" --licenses > sdk-install.txt 2>&1
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
           "$SDKMANAGER" --install \
             "platform-tools" \
             "platforms;android-34" "platforms;android-35" \
-            "build-tools;34.0.0" "build-tools;35.0.0" >> sdk-install.txt 2>&1
+            "build-tools;34.0.0" "build-tools;35.0.0" > sdk-install.txt 2>&1
           CODE=$?
-          cat sdk-install.txt
-          grep -iE "error|failed|exception" sdk-install.txt \
-            | head -n 30 \
-            | while IFS= read -r line; do echo "::error::$line"; done
+          grep -E "^(Error|FAILURE|Exception|\* Failed)" sdk-install.txt \
+            | head -n 20 \
+            | while IFS= read -r line; do echo "::error::SDK: $line"; done
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
           exit "$CODE"
 
@@ -149,14 +148,13 @@ jobs:
           if [ -n "${JAVA_HOME:-}" ] && ! grep -q 'export/android/java_sdk_path' "$SETTINGS_FILE"; then
             sed -i '/^\[resource\]/a export/android/java_sdk_path = "'"$JAVA_HOME"'"' "$SETTINGS_FILE"
           fi
-          echo "--- editor settings ($SETTINGS_FILE) ---"
-          cat "$SETTINGS_FILE"
-          echo "--- templates ---"
-          ls "$HOME/.local/share/godot/export_templates/4.8.stable" | grep -i android || true
-          echo "--- SDK ---"
-          ls "$ANDROID_SDK_ROOT" || true
-          ls "$ANDROID_SDK_ROOT/build-tools" || true
-          java -version 2>&1 | head -n 2 || true
+          echo "::warning::SETTINGS_FILE=$SETTINGS_FILE"
+          grep -E "android_sdk_path|java_sdk_path" "$SETTINGS_FILE" \
+            | while IFS= read -r line; do echo "::warning::SETTING: $line"; done
+          ls "$HOME/.local/share/godot/export_templates/4.8.stable" | grep -i android \
+            | while IFS= read -r line; do echo "::warning::TEMPLATE: $line"; done
+          ls "$ANDROID_SDK_ROOT/build-tools" \
+            | while IFS= read -r line; do echo "::warning::BUILDTOOLS: $line"; done
           mkdir -p "$HOME/.android"
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -keystore "$HOME/.android/debug.keystore" \
@@ -174,11 +172,11 @@ jobs:
             "build/android/ALTMAN_32GB_android.apk" > android-export.txt 2>&1
           CODE=$?
           cat android-export.txt
-          grep -E "ERROR|SCRIPT ERROR|FAILED|not found|No .* found|missing|Invalid|configuration" android-export.txt \
-            | head -n 40 \
+          grep -A10 "configuration errors" android-export.txt \
+            | while IFS= read -r line; do line="${line//%/\%25}"; echo "::error::CONFIG: $line"; done
+          grep -E "^ERROR|SCRIPT ERROR" android-export.txt \
+            | head -n 20 \
             | while IFS= read -r line; do echo "::error::$line"; done
-          tail -n 45 android-export.txt \
-            | while IFS= read -r line; do line="${line//%/\%25}"; echo "::error::EXPORTLOG: $line"; done
           ls -lh build/android/ || true
           exit "$CODE"
 

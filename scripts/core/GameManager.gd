@@ -50,6 +50,7 @@ var _spam_cooldown_until: float = 0.0
 var _pc_screen_on: bool = false
 var _cash_taken: Dictionary = {}
 var _apartment_clues_seen: Dictionary = {}
+var _district_shop_stock_collected: Dictionary = {}
 var _thaw_pending: bool = false
 var _door_by_player: bool = false
 var _lift_target_y: float = 0.15
@@ -1308,6 +1309,12 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
         AudioManager.play_sfx_3d("cash", register_pos, -12.0, 8.0)
         hud.show_toast("Пятёрочка у дома: кассир шепчет — «после полуночи только наличные». На полках консервы, чай и батарейки.", 5.0, Color(1.0, 0.83, 0.55))
         return
+    if iid.begins_with("district_shop_stock:"):
+        _take_district_shop_stock(iid.trim_prefix("district_shop_stock:"))
+        return
+    if iid.begins_with("district_shop_aisle:") or iid in ["district_shop_cooler", "district_shop_produce", "district_shop_bakery", "district_shop_basket"]:
+        _inspect_district_shop(iid)
+        return
     if iid.begins_with("door:"):
         _interact_door(iid.substr(5))
         return
@@ -1380,6 +1387,47 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
         _:
             if interactable.get_prompt_title() != "":
                 hud.show_toast(interactable.get_prompt_title(), 3.5, Color(0.85, 0.9, 0.95))
+
+
+func _take_district_shop_stock(item_id: String) -> void:
+    if _district_shop_stock_collected.has(item_id):
+        hud.show_toast("На кассе больше ничего не осталось. Найденные товары уже у тебя.", 3.0, Color(0.8, 0.85, 0.92))
+        return
+    if not ItemDatabase.ALL_IDS.has(item_id):
+        hud.show_toast("На упаковке неразборчивый штрихкод.", 2.5, Color(0.8, 0.8, 0.8))
+        return
+    var leftover := inventory.add_item(item_id, 1)
+    if leftover > 0:
+        hud.show_toast("Инвентарь заполнен — освободь слот перед тем, как взять товар.", 3.0, Color(1.0, 0.72, 0.55))
+        return
+    _district_shop_stock_collected[item_id] = true
+    var item_data := ItemDatabase.get_item(item_id)
+    var item_name := item_data.display_name if item_data != null else item_id
+    hud.show_toast("Забрал забытый товар: %s. Загляни в инвентарь (I)." % item_name, 3.8, Color(0.8, 1.0, 0.78))
+    AudioManager.play_sfx_3d("pickup", player.global_position, -14.0, 7.0)
+
+
+func _inspect_district_shop(interaction_id: String) -> void:
+    match interaction_id:
+        "district_shop_cooler":
+            noise_manager.emit_noise(player.global_position, 3.0, "cooler_door", 0.45)
+            hud.show_toast("Компрессор холодильника включается с дребезгом. Витрина полна дешёвых напитков и холодного воздуха.", 4.2, Color(0.75, 0.9, 1.0))
+        "district_shop_produce":
+            hud.show_toast("На ящиках мелом написано: «яблоки — 89, картошка — по договорённости». Один ценник перевёрнут.", 4.0, Color(0.85, 1.0, 0.78))
+        "district_shop_bakery":
+            hud.show_toast("Хлеб ещё тёплый. На дне корзины лежит записка: «после закрытия дверь не запирать».", 4.0, Color(1.0, 0.84, 0.62))
+        "district_shop_basket":
+            hud.show_toast("Пластиковая корзина скрипит. На ручке маркером выведено: «для своих — бесплатно».", 3.8, Color(0.92, 0.8, 0.55))
+        _:
+            var aisle_index := int(interaction_id.get_slice(":", 1))
+            var aisle_messages := [
+                "Крупы, макароны и пачка соли с датой производства из будущего.",
+                "Чай, печенье и пустая коробка, изнутри которой доносится тихий звон.",
+                "Консервы аккуратно выставлены этикетками наружу. На одной написано «не открывать».",
+                "Батарейки, лампочки и изолента. На ценнике — номер квартиры, а не цена."
+            ]
+            if aisle_index >= 0 and aisle_index < aisle_messages.size():
+                hud.show_toast(aisle_messages[aisle_index], 4.0, Color(1.0, 0.88, 0.62))
 
 
 func _inspect_courtyard_apartment_object(interaction_id: String) -> void:

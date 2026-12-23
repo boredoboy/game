@@ -146,12 +146,12 @@ func _initialize() -> void:
 
 
 func _capture(suffix: String) -> void:
-    var dir := ProjectSettings.globalize_path("res://shots")
+    var dir := ProjectSettings.globalize_path("res://Screenshots")
     if not DirAccess.dir_exists_absolute(dir):
         DirAccess.make_dir_absolute(dir)
     var image := root.get_texture().get_image()
     var path := dir.path_join("%s_%s.jpg" % [prefix, suffix])
-    var err := image.save_jpg(path, 0.48)
+    var err := image.save_jpg(path, 0.9)
     if err != OK:
         printerr("Screenshot failed: ", path, " error=", err)
         return

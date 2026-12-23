@@ -82,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           command -v xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y xvfb)
-          mkdir -p shots
+          mkdir -p Screenshots
           if [ "$VIEW" = menu ]; then SCENE=res://scenes/main/main_menu.tscn; else SCENE=res://scenes/main/game.tscn; fi
           # Retain full diagnostic output and retry once for transient Mesa/Xvfb failures.
           GODOT_CODE=0
@@ -94,15 +94,15 @@ jobs:
             grep -Ei "SCRIPT ERROR|ERROR:|Parse Error|SCREENSHOT|Player node/group|Could not load" screenshot.log | tail -n 20 | while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done
             # A renderer/driver may exit non-zero during shutdown after save_jpg succeeds.
             # Keep the screenshot for review, but make this exceptional exit visible.
-            if find shots -name '*.jpg' -print -quit | grep -q .; then
+            if find Screenshots -name '*.jpg' -print -quit | grep -q .; then
               echo "::warning::Godot exited $GODOT_CODE after producing a screenshot for $VIEW; inspect the attached visual diagnostic log."
             else
               echo "::error::Godot exited $GODOT_CODE without producing screenshot for $VIEW."
               exit "$GODOT_CODE"
             fi
           fi
-          if ! find shots -name '*.jpg' -print -quit | grep -q .; then
-            ls -lah shots || true
+          if ! find Screenshots -name '*.jpg' -print -quit | grep -q .; then
+            ls -lah Screenshots || true
             while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done < screenshot.log
             echo "::error::No JPEG output for $VIEW"
             exit 1
@@ -127,7 +127,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: screenshot-${{ matrix.view }}
-          path: shots/*.jpg
+          path: Screenshots/*.jpg
           if-no-files-found: error
 
   export-windows:

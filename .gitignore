@@ -2,6 +2,7 @@ node_modules/
 build/
 dist/
 *.tmp
+Screenshots/*.jpg
 
 __pycache__/
 *.py[cod]

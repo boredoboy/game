@@ -658,24 +658,107 @@ func _build_district_flat(center: Vector3, variant: int, portal_suffix: String) 
     _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_%s" % portal_suffix, "Выйти из квартиры", "E — обратно на улицу")
 
 
+func _build_district_shop_shell(center: Vector3) -> void:
+    var wall_mat: Material = _mat(Color(0.76, 0.72, 0.62), 0.94)
+    _box(Vector3(14.0, 0.16, 12.0), center + Vector3(0, -0.08, 0), _mats["tile_bath"])
+    _box(Vector3(14.0, 2.8, 0.16), center + Vector3(0, 1.4, -6.0), wall_mat)
+    _box(Vector3(0.16, 2.8, 12.0), center + Vector3(-7.0, 1.4, 0), wall_mat)
+    _box(Vector3(0.16, 2.8, 12.0), center + Vector3(7.0, 1.4, 0), wall_mat)
+    _box(Vector3(5.2, 2.8, 0.16), center + Vector3(-4.4, 1.4, 6.0), wall_mat)
+    _box(Vector3(5.2, 2.8, 0.16), center + Vector3(4.4, 1.4, 6.0), wall_mat)
+    _box(Vector3(3.6, 0.45, 0.16), center + Vector3(0, 2.58, 6.0), wall_mat)
+    _box(Vector3(14.0, 0.16, 12.0), center + Vector3(0, 2.88, 0), wall_mat, false)
+
+
 func _build_district_shop(center: Vector3) -> void:
-    _district_room_shell(center, _mats["tile_bath"], _mat(Color(0.78, 0.72, 0.57), 0.95))
-    for row in range(3):
-        var z := -2.2 + float(row) * 1.45
-        _box(Vector3(0.42, 1.75, 4.8), center + Vector3(-2.75, 0.9, z), _mats["metal_grey"], false)
+    _build_district_shop_shell(center)
+    var aisle_names: Array[String] = ["БАКАЛЕЯ", "ЧАЙ И СЛАДОСТИ", "КОНСЕРВЫ", "ХОЗТОВАРЫ"]
+    var package_colors: Array[Color] = [Color(0.72, 0.14, 0.1), Color(0.85, 0.69, 0.18), Color(0.16, 0.38, 0.21), Color(0.32, 0.45, 0.72), Color(0.78, 0.38, 0.13)]
+    var aisle_xs: Array[float] = [-4.25, -1.42, 1.42, 4.25]
+    for aisle in range(aisle_xs.size()):
+        var ax: float = aisle_xs[aisle]
+        _box(Vector3(0.5, 1.95, 4.65), center + Vector3(ax, 1.0, -0.35), _mats["metal_grey"], false)
+        _box(Vector3(0.62, 1.95, 0.08), center + Vector3(ax, 1.0, -2.68), _mats["metal_rusty"], false)
+        _box(Vector3(0.62, 1.95, 0.08), center + Vector3(ax, 1.0, 1.98), _mats["metal_rusty"], false)
         for shelf in range(4):
-            _box(Vector3(0.5, 0.07, 4.6), center + Vector3(-2.75, 0.35 + float(shelf) * 0.42, z), _mats["plastic_white"], false)
-            for item in range(6):
-                var item_color: Color = [Color(0.72, 0.14, 0.1), Color(0.85, 0.69, 0.18), Color(0.16, 0.38, 0.21), Color(0.32, 0.45, 0.72)][(item + shelf + row) % 4]
-                _box(Vector3(0.22, 0.24, 0.25), center + Vector3(-2.75, 0.53 + float(shelf) * 0.42, z - 1.8 + float(item) * 0.7), _mat(item_color, 0.65), false)
-    _box(Vector3(2.4, 1.05, 0.8), center + Vector3(2.6, 0.55, 2.3), _mats["wood_dark"], false)
-    _box(Vector3(1.7, 0.16, 0.65), center + Vector3(2.6, 1.13, 2.3), _mats["plastic_white"], false)
-    _box(Vector3(0.8, 1.6, 0.6), center + Vector3(3.7, 0.8, -2.5), _mats["window_dark"], false)
-    for i in range(3):
-        _box(Vector3(0.04, 1.4, 0.04), center + Vector3(3.25 + float(i) * 0.38, 0.8, -2.1), _mats["metal_grey"], false)
-    _interact(_visual_root, center + Vector3(2.5, 1.0, 2.9), Vector3(1.5, 1.6, 1.2), "district_shop_register", "Касса «Пятёрочки»", "E — проверить смену кассира")
-    _omni(center + Vector3(0, 2.4, 0), Color(1.0, 0.82, 0.62), 1.6, 11.0, false)
-    _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_shop", "Выйти из магазина", "E — обратно на улицу")
+            var shelf_y := 0.3 + float(shelf) * 0.48
+            _box(Vector3(0.68, 0.065, 4.55), center + Vector3(ax, shelf_y, -0.35), _mats["plastic_white"], false)
+            for product in range(5):
+                var product_color: Color = package_colors[(product + shelf + aisle) % package_colors.size()]
+                var product_z := -2.0 + float(product) * 0.82
+                var product_height := 0.22 + float((product + aisle) % 3) * 0.035
+                _box(Vector3(0.27, product_height, 0.34), center + Vector3(ax + (-0.12 if product % 2 == 0 else 0.12), shelf_y + 0.12, product_z), _mat(product_color, 0.7), false)
+                _box(Vector3(0.045, product_height * 0.65, 0.018), center + Vector3(ax + (-0.12 if product % 2 == 0 else 0.12), shelf_y + 0.12, product_z + 0.18), _mats["plastic_white"], false)
+        var aisle_sign := Label3D.new()
+        aisle_sign.text = aisle_names[aisle]
+        aisle_sign.font_size = 24
+        aisle_sign.pixel_size = 0.008
+        aisle_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+        aisle_sign.modulate = Color(0.92, 0.88, 0.72)
+        aisle_sign.position = center + Vector3(ax, 2.25, -2.72)
+        _visual_root.add_child(aisle_sign)
+        _interact(_visual_root, center + Vector3(ax, 1.0, 2.42), Vector3(0.9, 2.0, 0.9), "district_shop_aisle:%d" % aisle, "Ряд «%s»" % aisle_names[aisle].to_lower(), "E — осмотреть полки")
+
+    # Холодильная витрина и напитки: стеклянные секции, полки и яркие этикетки.
+    _box(Vector3(1.05, 1.95, 4.5), center + Vector3(-5.9, 1.0, -0.25), _mats["plastic_dark"], false)
+    _box(Vector3(0.035, 1.62, 4.15), center + Vector3(-5.34, 1.12, -0.25), _mat(Color(0.42, 0.7, 0.78, 0.28), 0.18), false)
+    for shelf in range(3):
+        var cold_y := 0.52 + float(shelf) * 0.55
+        _box(Vector3(0.92, 0.045, 4.25), center + Vector3(-5.86, cold_y, -0.25), _mats["metal_grey"], false)
+        for bottle in range(7):
+            var bottle_color: Color = package_colors[(bottle + shelf) % package_colors.size()]
+            var bottle_z := -2.0 + float(bottle) * 0.58
+            _cylinder(0.095, 0.32, center + Vector3(-5.85, cold_y + 0.18, bottle_z), _mat(bottle_color, 0.35), false, 0.065)
+            _cylinder(0.045, 0.07, center + Vector3(-5.85, cold_y + 0.37, bottle_z), _mats["plastic_white"], false)
+    _interact(_visual_root, center + Vector3(-4.85, 1.0, 2.0), Vector3(1.0, 2.0, 1.1), "district_shop_cooler", "Холодильник с напитками", "E — открыть витрину")
+
+    # Овощные ящики, хлебная корзина, тележка и рекламные таблички.
+    for crate_index in range(3):
+        var crate_x := -4.7 + float(crate_index) * 1.1
+        _box(Vector3(0.9, 0.48, 0.8), center + Vector3(crate_x, 0.26, -4.65), _mats["wood_dark"], false)
+        for fruit in range(5):
+            var fruit_color: Color = [Color(0.78, 0.16, 0.08), Color(0.84, 0.58, 0.12), Color(0.28, 0.56, 0.16)][(fruit + crate_index) % 3]
+            _sphere(0.16, center + Vector3(crate_x - 0.3 + float(fruit % 3) * 0.28, 0.55 + float(fruit / 3) * 0.16, -4.65 - float(fruit % 2) * 0.18), _mat(fruit_color, 0.45))
+    _box(Vector3(1.15, 0.3, 0.85), center + Vector3(5.35, 0.18, -4.65), _mats["wood_light"], false)
+    for loaf in range(4):
+        _box(Vector3(0.28, 0.2, 0.42), center + Vector3(4.95 + float(loaf % 2) * 0.42, 0.42, -4.88 + float(loaf / 2) * 0.38), _mat(Color(0.62, 0.38, 0.18), 0.9), false)
+    _interact(_visual_root, center + Vector3(-3.7, 0.85, -3.8), Vector3(2.2, 1.5, 1.4), "district_shop_produce", "Овощной развал", "E — проверить ценники и ящики")
+    _interact(_visual_root, center + Vector3(5.2, 0.8, -3.7), Vector3(1.8, 1.4, 1.4), "district_shop_bakery", "Корзина свежего хлеба", "E — осмотреть хлеб")
+
+    # Кассовая линия: лента, сканер, терминал, чековая бумага и корзины.
+    _box(Vector3(2.8, 0.95, 0.85), center + Vector3(3.9, 0.48, 3.65), _mats["wood_dark"], false)
+    _box(Vector3(2.3, 0.08, 0.68), center + Vector3(3.9, 1.0, 3.52), _mats["metal_grey"], false)
+    _box(Vector3(0.52, 0.23, 0.36), center + Vector3(3.15, 1.15, 3.58), _mats["plastic_dark"], false)
+    _box(Vector3(0.36, 0.27, 0.04), center + Vector3(3.15, 1.17, 3.78), _mats["window_lit_cool"], false)
+    _cylinder(0.12, 0.22, center + Vector3(4.8, 1.1, 3.45), _mats["plastic_white"], false)
+    _box(Vector3(0.55, 0.32, 0.55), center + Vector3(5.6, 0.18, 4.1), _mat(Color(0.72, 0.1, 0.12), 0.75), false)
+    _interact(_visual_root, center + Vector3(3.9, 1.0, 4.25), Vector3(2.2, 1.7, 1.0), "district_shop_register", "Касса «Пятёрочки»", "E — поговорить с кассиром")
+    _interact(_visual_root, center + Vector3(5.6, 0.7, 3.8), Vector3(1.0, 1.2, 1.0), "district_shop_basket", "Корзина у кассы", "E — заглянуть внутрь")
+
+    # Бесплатные забытые покупки — расходники для выживания, каждый товар выдаётся один раз.
+    var stock_items := ["tea", "seeds", "energy_drink"]
+    var stock_titles := ["Пакетик чая", "Семечки", "Энергетик"]
+    var stock_colors: Array[Color] = [Color(0.66, 0.38, 0.18), Color(0.72, 0.54, 0.2), Color(0.16, 0.42, 0.72)]
+    for stock_index in range(stock_items.size()):
+        var stock_pos := center + Vector3(-5.3 + float(stock_index) * 0.72, 0.32, 3.8)
+        _box(Vector3(0.42, 0.52, 0.25), stock_pos, _mat(stock_colors[stock_index], 0.72), false)
+        _interact(_visual_root, stock_pos + Vector3(0, 0.42, 0.2), Vector3(0.75, 0.9, 0.8), "district_shop_stock:%s" % stock_items[stock_index], stock_titles[stock_index], "E — забрать забытый товар")
+
+    # Плакат о скидках, часы и вывеска внутри торгового зала.
+    _box(Vector3(1.2, 1.55, 0.05), center + Vector3(6.82, 1.55, -2.6), _mat(Color(0.85, 0.18, 0.12), 0.7), false)
+    var promo := Label3D.new()
+    promo.text = "АКЦИЯ\nЧАЙ + ПЕЧЕНЬЕ"
+    promo.font_size = 24
+    promo.pixel_size = 0.008
+    promo.position = center + Vector3(6.76, 1.65, -2.6)
+    promo.rotation_degrees.y = 90.0
+    promo.modulate = Color(1.0, 0.9, 0.65)
+    _visual_root.add_child(promo)
+    _cylinder(0.3, 0.06, center + Vector3(6.72, 2.3, 0.0), _mats["plastic_dark"], false)
+    _omni(center + Vector3(0, 2.4, 0), Color(1.0, 0.82, 0.62), 1.8, 14.0, false)
+    _omni(center + Vector3(-4.8, 2.2, -3.8), Color(0.8, 0.9, 1.0), 0.8, 7.0, false)
+    _omni(center + Vector3(4.8, 2.2, -3.8), Color(1.0, 0.72, 0.42), 0.7, 7.0, false)
+    _interact(_visual_root, center + Vector3(0, 1.0, 5.2), Vector3(2.2, 2.2, 1.2), "district_exit_shop", "Выйти из магазина", "E — обратно на улицу")
 
 
 func _build_district_garage(center: Vector3) -> void:

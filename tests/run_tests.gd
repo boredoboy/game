@@ -64,6 +64,17 @@ func _process(_delta: float) -> bool:
                 if node is InteractableObject and (node as InteractableObject).interaction_id.begins_with("apartment_object:"):
                     apartment_object_count += 1
             _check(apartment_object_count == 48, "в 12 квартирах доступны 48 интерактивных предметов")
+            var shop_aisles := 0
+            var shop_stock := 0
+            for node in _game_instance.get_tree().get_nodes_in_group("interactables"):
+                if node is InteractableObject:
+                    var interaction_id := (node as InteractableObject).interaction_id
+                    if interaction_id.begins_with("district_shop_aisle:"):
+                        shop_aisles += 1
+                    elif interaction_id.begins_with("district_shop_stock:"):
+                        shop_stock += 1
+            _check(shop_aisles == 4, "расширенная Пятёрочка содержит четыре интерактивных товарных ряда")
+            _check(shop_stock == 3, "в магазине доступны три разных расходника")
             _check(built_world.nav.points.has(156), "граф навигации продолжается до новых гаражей")
             var car_hide := built_world.markers.get("garage_car_hide_spot", null) as HideSpot
             _check(car_hide != null and car_hide.spot_id == "garage_car", "в гараже создано укрытие для салона автомобиля")

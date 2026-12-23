@@ -9,7 +9,7 @@ from PIL import Image
 CHUNK = 1800
 PREVIEW_EDGE = 480
 
-for path in sorted(glob.glob("shots/*.jpg")):
+for path in sorted(glob.glob("Screenshots/*.jpg")):
     name = os.path.basename(path)
     with Image.open(path) as source:
         source.thumbnail((PREVIEW_EDGE, PREVIEW_EDGE), Image.Resampling.LANCZOS)

@@ -87,7 +87,8 @@ def main() -> int:
         metadata_path = work / "kernel-metadata.json"
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         metadata["id"] = ref
-        metadata["title"] = f"ALTMAN_32GB worker smoke {args.slug}"
+        # Kaggle derives a slug from title and may reject a different explicit id.
+        metadata["title"] = args.slug
         metadata["enable_gpu"] = bool(args.gpu)
         metadata["enable_tpu"] = False
         metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")

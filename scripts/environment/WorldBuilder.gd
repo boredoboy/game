@@ -576,9 +576,11 @@ func _build_district_garage(center: Vector3) -> void:
         for seat_x in [-0.42, 0.42]:
             _box(Vector3(0.54, 0.7, 0.48), car_pos + Vector3(seat_x, 0.95, seat_z), _mats["sofa_fabric"], false)
             _box(Vector3(0.54, 0.12, 0.55), car_pos + Vector3(seat_x, 0.6, seat_z + 0.12), _mats["sofa_fabric"], false)
-    _box(Vector3(1.35, 0.22, 0.36), car_pos + Vector3(0, 1.0, 0.72), _mats["plastic_dark"], false)
-    _box(Vector3(0.55, 0.28, 0.035), car_pos + Vector3(0, 1.08, 0.91), _mats["window_lit_cool"], false)
-    _cylinder(0.28, 0.045, car_pos + Vector3(-0.42, 1.2, 0.55), _mats["metal_grey"], false)
+    _box(Vector3(1.35, 0.16, 0.3), car_pos + Vector3(0, 0.84, 0.72), _mats["plastic_dark"], false)
+    _box(Vector3(0.52, 0.24, 0.035), car_pos + Vector3(0, 0.97, 0.91), _mats["window_lit_cool"], false)
+    var steering_wheel := _cylinder(0.24, 0.04, car_pos + Vector3(-0.42, 1.0, 0.55), _mats["metal_grey"], false)
+    steering_wheel.rotation_degrees = Vector3(90, 0, 0)
+    _box(Vector3(0.1, 0.24, 0.1), car_pos + Vector3(-0.42, 0.86, 0.42), _mats["plastic_dark"], false)
     _box(Vector3(0.12, 0.3, 0.16), car_pos + Vector3(0.25, 0.82, 0.2), _mats["plastic_dark"], false)
     # Meshes stay visible but the car body has no solid blocking collider so the hidden player camera can occupy the cabin.
     var hide := HideSpot.new()

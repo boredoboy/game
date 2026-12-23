@@ -91,7 +91,7 @@ jobs:
             --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1 || GODOT_CODE=$?
           cat screenshot.log
           if [ "$GODOT_CODE" -ne 0 ]; then
-            while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done < screenshot.log
+            tail -n 20 screenshot.log | while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done
             # A renderer/driver may exit non-zero during shutdown after save_jpg succeeds.
             # Keep the screenshot for review, but make this exceptional exit visible.
             if find shots -name '*.jpg' -print -quit | grep -q .; then

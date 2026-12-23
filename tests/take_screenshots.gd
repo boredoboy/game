@@ -75,6 +75,7 @@ func _initialize() -> void:
         {"name": "ending_training", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
     ]
     var head: Node3D = player.get("head")
+    var gm: Node = instance
     for view in views:
         if requested_view != "all" and requested_view != str(view["name"]):
             continue
@@ -101,7 +102,6 @@ func _initialize() -> void:
         var viewmodel: Node3D = player.get("viewmodel") as Node3D
         if viewmodel != null:
             viewmodel.visible = false # unobstructed environment and character review
-        var gm: Node = instance
         var hud: HUD = gm.get("hud") as HUD
         if hud != null:
             if view["name"] == "inventory":

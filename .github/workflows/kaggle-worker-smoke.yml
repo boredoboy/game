@@ -1,0 +1,93 @@
+name: Kaggle worker smoke tests
+
+on:
+  push:
+    branches: ["arena/1890d556-game"]
+    paths:
+      - ".github/workflows/kaggle-worker-smoke.yml"
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: "Run one bounded smoke notebook to verify push/status/output"
+        required: true
+        default: cpu
+        type: choice
+        options:
+          - cpu
+          - gpu
+      existing_ref:
+        description: "Optional: resume status/output collection without resubmitting a completed Kaggle kernel"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  kaggle-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    name: Kaggle worker notebook lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python and Kaggle CLI
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --disable-pip-version-check --quiet kaggle==2.2.6
+
+      - name: Submit notebook, poll status with a hard bound, download and verify output
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          WORKER: ${{ github.event.inputs.worker }}
+          RUN_SLUG: asset-smoke-${{ github.run_id }}-${{ github.event.inputs.worker }}
+          KERNEL_REF: ${{ github.event.inputs.existing_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$WORKER" = gpu ]; then TEMPLATE=kaggle/workers/gpu-smoke; GPU_FLAG=--gpu; else TEMPLATE=kaggle/workers/cpu-smoke; GPU_FLAG=; fi
+          EXISTING_ARGS=()
+          if [ -n "${KERNEL_REF:-}" ]; then EXISTING_ARGS=(--existing-ref "$KERNEL_REF"); fi
+          python kaggle/scripts/submit_and_collect.py \
+            --template "$TEMPLATE" \
+            --slug "$RUN_SLUG" \
+            $GPU_FLAG \
+            "${EXISTING_ARGS[@]}" \
+            --timeout-minutes 20 \
+            --output kaggle-smoke-output
+          cat kaggle-smoke-output/worker-summary.json
+          {
+            echo "## Kaggle $WORKER worker smoke test"
+            echo '```json'
+            cat kaggle-smoke-output/worker-summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Integrate validated Kaggle refrigerator model into the current branch
+        if: success() && github.event.inputs.worker == 'cpu' && github.event.inputs.existing_ref == ''
+        run: |
+          set -euo pipefail
+          mkdir -p models/apartment
+          cp kaggle-smoke-output/refrigerator.glb models/apartment/refrigerator.glb
+          cp kaggle-smoke-output/refrigerator_preview.png models/apartment/refrigerator_preview.png
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/apartment/refrigerator.glb models/apartment/refrigerator_preview.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Kaggle-generated apartment refrigerator model"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Preserve small validated smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-${{ github.event.inputs.worker }}-smoke-report
+          path: |
+            kaggle-smoke-output/worker-summary.json
+            kaggle-smoke-output/refrigerator.glb
+            kaggle-smoke-output/refrigerator_preview.png
+          if-no-files-found: ignore
+          retention-days: 7

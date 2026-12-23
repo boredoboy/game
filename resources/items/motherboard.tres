@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "motherboard"
+display_name = "Материнская плата"
+description = "Та самая плата под DDR5. Курьер обещал, что «всё цело, брат»."
+mesh_kind = "motherboard"
+color = Color(0.16, 0.3, 0.55, 1)
+stackable = false
+max_stack = 1
+usable = true
+mass = 0.9

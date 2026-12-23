@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "hot_tea"
+display_name = "Горячий чай"
+description = "Горячий и настоящий. Снижает тревогу и шизу."
+mesh_kind = "mug_full"
+color = Color(0.8, 0.5, 0.25, 1)
+stackable = true
+max_stack = 9
+usable = true
+mass = 0.35

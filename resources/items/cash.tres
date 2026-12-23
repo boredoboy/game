@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "cash"
+display_name = "Пачка наличных"
+description = "Три пачки — честная цена материнской платы без документов и совести."
+mesh_kind = "cash"
+color = Color(0.55, 0.65, 0.45, 1)
+stackable = true
+max_stack = 9
+usable = true
+mass = 0.3

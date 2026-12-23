@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "fake_ddr5"
+display_name = "Фейковая DDR5"
+description = "DDR2, обмотанная синей изолентой. Пахнет мегагерцами. Почти."
+mesh_kind = "ram_fake"
+color = Color(0.2, 0.35, 0.8, 1)
+stackable = false
+max_stack = 1
+usable = true
+mass = 0.11

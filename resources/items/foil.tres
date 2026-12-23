@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "foil"
+display_name = "Фольга"
+description = "Рулон фольги с кухни. Экранирует сигнал и делает микроволновку счастливой."
+mesh_kind = "foil"
+color = Color(0.8, 0.82, 0.85, 1)
+stackable = true
+max_stack = 5
+usable = false
+mass = 0.05

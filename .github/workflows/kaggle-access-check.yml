@@ -1,0 +1,66 @@
+name: Kaggle access check
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Step 1: safe Kaggle API authentication probe"
+        required: true
+        default: auth_probe
+        type: choice
+        options:
+          - auth_probe
+
+permissions:
+  contents: read
+
+jobs:
+  verify-kaggle-access:
+    name: Verify Kaggle CLI token without revealing it
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: |
+          python -m pip install --disable-pip-version-check --quiet kaggle==2.2.6
+          kaggle --version
+
+      - name: Probe authenticated Kaggle endpoint (no token output)
+        shell: bash
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN:-}" ]; then
+            echo "KAGGLE_API_TOKEN secret is unavailable to this workflow context." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          set +e
+          kaggle kernels list --mine --page-size 1 --csv > "$RUNNER_TEMP/kaggle-kernels.csv" 2> "$RUNNER_TEMP/kaggle-stderr.txt"
+          code=$?
+          set -e
+          if [ "$code" -ne 0 ]; then
+            echo "Kaggle CLI request failed (exit $code). Raw stderr is suppressed to protect credentials." >> "$GITHUB_STEP_SUMMARY"
+            exit "$code"
+          fi
+          echo "Kaggle API authentication succeeded: \\`kaggle kernels list --mine\\` returned successfully." >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import csv, os
+          path = os.path.join(os.environ["RUNNER_TEMP"], "kaggle-kernels.csv")
+          with open(path, newline="", encoding="utf-8-sig") as f:
+              rows = list(csv.DictReader(f))
+          print(f"KAGGLE_AUTH=OK; owned kernels visible on requested page: {len(rows)}")
+          if rows:
+              ref = str(rows[0].get("ref", ""))
+              owner = ref.split("/", 1)[0] if "/" in ref else ""
+              if owner and owner.replace("-", "").replace("_", "").isalnum():
+                  print(f"::notice::KAGGLE_OWNER_SLUG={owner}")
+                  print(f"KAGGLE_NOTEBOOK_REF_AVAILABLE={ref}")
+          else:
+              print("::notice::KAGGLE_AUTHENTICATED_BUT_NO_OWNED_KERNEL_REF; notebook submit requires account slug from profile/list API")
+          PY

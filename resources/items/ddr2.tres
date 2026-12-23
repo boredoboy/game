@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "ddr2"
+display_name = "DDR2 512 МБ"
+description = "Старая планка из соседнего системника. Честно старая."
+mesh_kind = "ram_old"
+color = Color(0.45, 0.4, 0.3, 1)
+stackable = false
+max_stack = 1
+usable = false
+mass = 0.09

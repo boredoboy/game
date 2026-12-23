@@ -1,0 +1,332 @@
+# Сборка игры PROJECT: ALTMAN_32GB (Godot 4.8, Windows x86_64).
+#
+# Что происходит при каждом push / pull request:
+#   1. job "tests" — headless-автотесты tests/run_tests.gd;
+#   2. job "export-windows" — экспорт пресета "Windows Desktop"
+#      в build/windows/ALTMAN_32GB.exe и загрузка .exe как artifact
+#      (скачивается со страницы запуска во вкладке Actions).
+# При пуше тега v* дополнительно создаётся GitHub Release с .exe.
+name: Build Windows (Godot 4.8)
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Headless-тесты
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: ./.github/actions/setup-godot
+
+      - name: Импорт проекта
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Запуск автотестов
+        run: |
+          set +e
+          "$GODOT_BIN" --headless --path . --script tests/run_tests.gd > test-output.txt 2>&1
+          CODE=$?
+          cat test-output.txt
+          # Провалы и ошибки — в аннотации запуска и в summary (видно без логов).
+          grep -E "FAIL:|SCRIPT ERROR|ERROR:|ИТОГО:" test-output.txt \
+            | head -n 50 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          {
+            echo "## Автотесты (код выхода $CODE)"
+            echo '```'
+            tail -n 40 test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$CODE"
+
+      - name: Сохранить полный лог тестов
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log
+          path: test-output.txt
+          if-no-files-found: ignore
+
+  screenshots:
+    name: "Скриншот · ${{ matrix.view }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        view: [menu, apartment, entry_hall, kitchen, computer_room, bathroom, balcony, entrance, stairwell, yard, garages, roof, sam_closeup, grandmothers, cat, drones, inventory, phone, dialogue, chase, ending_legalization, ending_training, ending_kcas, ending_token]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: ./.github/actions/setup-godot
+
+      - name: Импорт проекта
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Снять скриншот выбранной сцены/точки обзора
+        env:
+          VIEW: ${{ matrix.view }}
+        run: |
+          set -euo pipefail
+          command -v xvfb-run || (sudo apt-get update -qq && sudo apt-get install -y xvfb)
+          mkdir -p shots
+          if [ "$VIEW" = menu ]; then SCENE=res://scenes/main/main_menu.tscn; else SCENE=res://scenes/main/game.tscn; fi
+          # Retain full diagnostic output and retry once for transient Mesa/Xvfb failures.
+          GODOT_CODE=0
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
+            --rendering-driver opengl3 --resolution 1280x720 \
+            --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1 || GODOT_CODE=$?
+          cat screenshot.log
+          if [ "$GODOT_CODE" -ne 0 ]; then
+            grep -Ei "SCRIPT ERROR|ERROR:|Parse Error|SCREENSHOT|Player node/group|Could not load" screenshot.log | tail -n 20 | while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done
+            # A renderer/driver may exit non-zero during shutdown after save_jpg succeeds.
+            # Keep the screenshot for review, but make this exceptional exit visible.
+            if find shots -name '*.jpg' -print -quit | grep -q .; then
+              echo "::warning::Godot exited $GODOT_CODE after producing a screenshot for $VIEW; inspect the attached visual diagnostic log."
+            else
+              echo "::error::Godot exited $GODOT_CODE without producing screenshot for $VIEW."
+              exit "$GODOT_CODE"
+            fi
+          fi
+          if ! find shots -name '*.jpg' -print -quit | grep -q .; then
+            ls -lah shots || true
+            while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done < screenshot.log
+            echo "::error::No JPEG output for $VIEW"
+            exit 1
+          fi
+          python3 -m pip install --quiet Pillow
+          if ! python3 tests/encode_shots.py > shots-annotations.txt 2> encode.log; then
+            cat encode.log
+            while IFS= read -r line; do echo "::error::Preview encoder[$VIEW]: $line"; done < encode.log
+            exit 1
+          fi
+          cat shots-annotations.txt
+
+      - name: Сохранить диагностический лог даже при сбое
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diagnostics-${{ matrix.view }}
+          path: screenshot.log
+          if-no-files-found: ignore
+
+      - name: Загрузить скриншот как artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-${{ matrix.view }}
+          path: shots/*.jpg
+          if-no-files-found: error
+
+  export-windows:
+    name: Экспорт Windows Desktop x86_64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot 4.8
+        uses: ./.github/actions/setup-godot
+
+      - name: Импорт проекта
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Экспорт игры (пресет Windows Desktop)
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows
+          "$GODOT_BIN" --headless --path . \
+            --export-release "Windows Desktop" \
+            "build/windows/ALTMAN_32GB.exe"
+          ls -lh build/windows/
+
+      - name: Загрузить .exe как artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALTMAN_32GB-windows-x86_64
+          path: build/windows/
+          if-no-files-found: error
+
+  export-android:
+    name: Экспорт Android APK (arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # На раннерах GitHub Android SDK уже установлен ($ANDROID_HOME),
+      # докачиваем только нужные платформы и build-tools через sdkmanager.
+      - name: Установить платформы и build-tools Android SDK
+        run: |
+          set +e
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          echo "sdkmanager: $SDKMANAGER (ANDROID_HOME=$ANDROID_HOME)"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-34" "platforms;android-35" \
+            "build-tools;34.0.0" "build-tools;35.0.0" > sdk-install.txt 2>&1
+          CODE=$?
+          grep -E "^(Error|FAILURE|Exception|\* Failed)" sdk-install.txt \
+            | head -n 20 \
+            | while IFS= read -r line; do echo "::error::SDK: $line"; done
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          exit "$CODE"
+
+      - name: Сохранить лог установки Android SDK
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-sdk-log
+          path: sdk-install.txt
+          if-no-files-found: ignore
+
+      - name: Setup Godot 4.8
+        uses: ./.github/actions/setup-godot
+
+      - name: Импорт проекта
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Настроить Godot (путь к SDK и отладочный ключ подписи)
+        run: |
+          set -euo pipefail
+          SETTINGS_FILE="$(find "$HOME/.config/godot" -name 'editor_settings-*.tres' 2>/dev/null | head -n 1)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            mkdir -p "$HOME/.config/godot"
+            SETTINGS_FILE="$HOME/.config/godot/editor_settings-4.8.tres"
+            printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\n' > "$SETTINGS_FILE"
+          fi
+          if ! grep -q 'export/android/android_sdk_path' "$SETTINGS_FILE"; then
+            sed -i '/^\[resource\]/a export/android/android_sdk_path = "'"$ANDROID_SDK_ROOT"'"' "$SETTINGS_FILE"
+          fi
+          if [ -n "${JAVA_HOME:-}" ] && ! grep -q 'export/android/java_sdk_path' "$SETTINGS_FILE"; then
+            sed -i '/^\[resource\]/a export/android/java_sdk_path = "'"$JAVA_HOME"'"' "$SETTINGS_FILE"
+          fi
+          echo "::warning::SETTINGS_FILE=$SETTINGS_FILE"
+          grep -E "android_sdk_path|java_sdk_path" "$SETTINGS_FILE" \
+            | while IFS= read -r line; do echo "::warning::SETTING: $line"; done
+          ls "$HOME/.local/share/godot/export_templates/4.8.stable" | grep -i android \
+            | while IFS= read -r line; do echo "::warning::TEMPLATE: $line"; done
+          ls "$ANDROID_SDK_ROOT/build-tools" \
+            | while IFS= read -r line; do echo "::warning::BUILDTOOLS: $line"; done
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Экспорт Android APK (пресет Android)
+        run: |
+          set +e
+          mkdir -p build/android
+          "$GODOT_BIN" --headless --path . \
+            --export-release "Android" \
+            "build/android/ALTMAN_32GB_android.apk" > android-export.txt 2>&1
+          CODE=$?
+          cat android-export.txt
+          grep -A10 "configuration errors" android-export.txt \
+            | while IFS= read -r line; do line="${line//%/\%25}"; echo "::error::CONFIG: $line"; done
+          grep -E "^ERROR|SCRIPT ERROR" android-export.txt \
+            | head -n 20 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          ls -lh build/android/ || true
+          exit "$CODE"
+
+      # Godot-экспорт без gradle не всегда даёт корректно подписанный APK
+      # (на Android 14 такой пакет отклоняется при установке), поэтому явно
+      # выравниваем, переподписываем отладочным ключом и проверяем подпись.
+      - name: Выровнять, переподписать и проверить APK
+        run: |
+          set +e
+          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n 1)"
+          echo "build-tools: $BT"
+          APK="build/android/ALTMAN_32GB_android.apk"
+          "$BT/zipalign" -v -f 4 "$APK" "$APK.aligned" > zipalign.txt 2>&1
+          CODE=$?
+          if [ $CODE -ne 0 ]; then cat zipalign.txt; echo "::error::zipalign failed"; exit $CODE; fi
+          mv "$APK.aligned" "$APK"
+          "$BT/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            "$APK"
+          CODE=$?
+          if [ $CODE -ne 0 ]; then echo "::error::apksigner sign failed"; exit $CODE; fi
+          "$BT/apksigner" verify --verbose --print-certs "$APK" > verify.txt 2>&1
+          CODE=$?
+          cat verify.txt
+          if [ $CODE -ne 0 ]; then echo "::error::APK verification failed"; exit $CODE; fi
+          "$BT/aapt2" dump badging "$APK" > badging.txt 2>&1
+          grep -E "^package:|^sdkVersion:|^targetSdkVersion:|^native-code:|^application-label:" badging.txt \
+            | while IFS= read -r line; do echo "::warning::APK: $line"; done
+          ls -lh build/android/
+
+      - name: Сохранить лог экспорта Android
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-export-log
+          path: android-export.txt
+          if-no-files-found: ignore
+
+      - name: Загрузить APK как artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ALTMAN_32GB-android
+          path: build/android/*.apk
+          if-no-files-found: error
+
+  release:
+    name: GitHub Release (только для тегов v*)
+    needs: [export-windows, export-android]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Скачать artifact сборки Windows
+        uses: actions/download-artifact@v4
+        with:
+          name: ALTMAN_32GB-windows-x86_64
+          path: dist/windows
+
+      - name: Скачать artifact сборки Android
+        uses: actions/download-artifact@v4
+        with:
+          name: ALTMAN_32GB-android
+          path: dist/android
+
+      - name: Создать GitHub Release с игрой
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ALTMAN_32GB ${{ github.ref_name }}
+          body: |
+            Игра «DDR5: Сэм уже близко» (PROJECT: ALTMAN_32GB), Godot 4.8.
+
+            - **ALTMAN_32GB.exe** — версия для Windows x86_64.
+            - **ALTMAN_32GB_android.apk** — версия для Android (arm64, установка с телефона: разрешите установку APK из неизвестных источников; подписана отладочным ключом).
+          files: |
+            dist/windows/*
+            dist/android/*
+          fail_on_no_files: true

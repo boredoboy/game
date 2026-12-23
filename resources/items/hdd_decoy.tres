@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/ItemData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+item_id = "hdd_decoy"
+display_name = "HDD: GPT-6_WEIGHTS_FINAL.bin"
+description = "HDD с кабелем: Сэм подключит его к планшету и зависнет на 20 секунд."
+mesh_kind = "hdd"
+color = Color(0.6, 0.5, 0.2, 1)
+stackable = false
+max_stack = 1
+usable = true
+mass = 0.4

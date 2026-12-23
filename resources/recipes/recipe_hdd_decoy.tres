@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/RecipeData.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+recipe_id = "recipe_hdd_decoy"
+result_id = "hdd_decoy"
+result_count = 1
+ingredients = {"hdd": 1, "cable": 1}
+description = "HDD + кабель = приманка GPT-6_WEIGHTS_FINAL.bin (20 секунд)"

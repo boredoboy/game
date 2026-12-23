@@ -590,7 +590,7 @@ func _build_district_garage(center: Vector3) -> void:
     hide.spot_title = "Спрятаться в салоне старых «Жигулей»"
     hide.prompt_title = hide.spot_title
     hide.prompt_hint = "E — нырнуть за руль; камера окажется внутри салона"
-    hide.hide_camera_pos = car_pos + Vector3(-0.34, 0.0, -0.45)
+    hide.hide_camera_pos = car_pos + Vector3(0.05, 0.0, -0.45)
     hide.hide_yaw_degrees = 180.0
     hide.hide_pitch_degrees = -4.0
     hide.exit_pos = car_pos + Vector3(-1.75, 0.0, 0.2)

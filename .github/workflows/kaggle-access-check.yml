@@ -55,4 +55,12 @@ jobs:
           with open(path, newline="", encoding="utf-8-sig") as f:
               rows = list(csv.DictReader(f))
           print(f"KAGGLE_AUTH=OK; owned kernels visible on requested page: {len(rows)}")
+          if rows:
+              ref = str(rows[0].get("ref", ""))
+              owner = ref.split("/", 1)[0] if "/" in ref else ""
+              if owner and owner.replace("-", "").replace("_", "").isalnum():
+                  print(f"::notice::KAGGLE_OWNER_SLUG={owner}")
+                  print(f"KAGGLE_NOTEBOOK_REF_AVAILABLE={ref}")
+          else:
+              print("::notice::KAGGLE_AUTHENTICATED_BUT_NO_OWNED_KERNEL_REF; notebook submit requires account slug from profile/list API")
           PY

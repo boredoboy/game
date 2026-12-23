@@ -865,8 +865,27 @@ func _apartment_furniture(fy: float) -> void:
         for lz in [-0.82, 0.82]:
             _box(Vector3(0.08, 0.74, 0.08), pc_pos + Vector3(lx, 0.37, lz), _mats["wood_dark"], false)
     var pc_case_pos := pc_pos + Vector3(0.25, 0, -0.75)
-    _box(Vector3(0.5, 0.62, 0.85), pc_case_pos + Vector3(0, 0.33, 0), _mats["plastic_dark"])
-    _box(Vector3(0.52, 0.1, 0.87), pc_case_pos + Vector3(0, 0.66, 0), _mats["metal_grey"], false)
+    # Открытый боковой срез корпуса: видны материнская плата, видеокарта и охлаждение.
+    var case_mat: Material = _mats["plastic_dark"]
+    var case_edge := _mat(Color(0.22, 0.24, 0.27), 0.48, 0.58)
+    _box(Vector3(0.5, 0.62, 0.85), pc_case_pos + Vector3(0, 0.33, 0), case_mat)
+    # Стороны корпуса оставлены тонкими рамками, чтобы окно не перекрывало начинку.
+    _box(Vector3(0.035, 0.62, 0.85), pc_case_pos + Vector3(-0.25, 0.33, 0), case_edge, false)
+    _box(Vector3(0.035, 0.62, 0.85), pc_case_pos + Vector3(0.25, 0.33, 0), case_edge, false)
+    _box(Vector3(0.46, 0.045, 0.85), pc_case_pos + Vector3(0, 0.62, 0), case_edge, false)
+    _box(Vector3(0.46, 0.045, 0.85), pc_case_pos + Vector3(0, 0.04, 0), case_edge, false)
+    # Плата, сокет, планки памяти и PCIe-видеокарта с собственными вентиляторами.
+    var pcb := _mat(Color(0.045, 0.19, 0.13), 0.72, 0.18)
+    _box(Vector3(0.025, 0.46, 0.65), pc_case_pos + Vector3(-0.19, 0.34, 0), pcb, false)
+    _box(Vector3(0.018, 0.17, 0.17), pc_case_pos + Vector3(-0.165, 0.46, -0.08), _mat(Color(0.16, 0.18, 0.2), 0.42, 0.6), false)
+    for ram_i in 3:
+        _box(Vector3(0.035, 0.27, 0.045), pc_case_pos + Vector3(-0.14, 0.37, 0.13 + float(ram_i) * 0.07), _mat(Color(0.08, 0.13, 0.18), 0.35, 0.5), false)
+    _box(Vector3(0.07, 0.12, 0.49), pc_case_pos + Vector3(-0.09, 0.2, -0.12), _mat(Color(0.12, 0.13, 0.16), 0.5, 0.6), false)
+    for fan_z in [-0.26, 0.02]:
+        var fan := _cylinder(0.085, 0.025, pc_case_pos + Vector3(0.02, 0.34, fan_z), _mat(Color(0.055, 0.065, 0.08), 0.38, 0.35), false)
+        fan.rotation_degrees = Vector3(0, 0, 90)
+        _sphere(0.022, pc_case_pos + Vector3(0.045, 0.34, fan_z), CharacterFactory.emissive_mat(Color(0.14, 0.65, 0.8), 0.8))
+    _box(Vector3(0.52, 0.07, 0.87), pc_case_pos + Vector3(0, 0.68, 0), case_edge, false)
     _sphere(0.025, pc_case_pos + Vector3(-0.26, 0.5, 0.2), CharacterFactory.emissive_mat(Color(0.4, 1.0, 0.5), 1.8))
     markers["pc_case_pos"] = pc_case_pos + Vector3(0, 0.35, 0)
     _interact(_visual_root, pc_case_pos + Vector3(-0.35, 0.35, 0), Vector3(0.9, 0.9, 1.1), "pc_case", "Старый системный блок", "E — спрятать DDR5 в корпусе (−50% сигнала)")
@@ -895,9 +914,19 @@ func _apartment_furniture(fy: float) -> void:
     # Роутер на полке у входа.
     var router_pos := Vector3(7.75, fy + 1.55, -14.6)
     _box(Vector3(0.28, 0.08, 0.9), Vector3(7.85, fy + 1.42, -14.6), _mats["wood_light"], false)
-    _box(Vector3(0.24, 0.07, 0.55), router_pos, _mats["plastic_dark"], false)
-    _cylinder(0.012, 0.3, router_pos + Vector3(0, 0.18, -0.2), _mats["plastic_dark"], false)
-    _cylinder(0.012, 0.3, router_pos + Vector3(0, 0.18, 0.2), _mats["plastic_dark"], false)
+    # Домашний роутер: скруглённый (с фасками через декоративные элементы) корпус,
+    # две шарнирные антенны, передняя панель, вентиляция и задние LAN-порты.
+    var router_shell := _mat(Color(0.105, 0.12, 0.14), 0.42, 0.16)
+    var router_face := _mat(Color(0.19, 0.21, 0.22), 0.36, 0.12)
+    _box(Vector3(0.3, 0.085, 0.66), router_pos, router_shell, false)
+    _box(Vector3(0.018, 0.043, 0.52), router_pos + Vector3(-0.153, -0.008, 0), router_face, false)
+    for antenna_z in [-0.25, 0.25]:
+        _cylinder(0.014, 0.34, router_pos + Vector3(0.1, 0.19, antenna_z), _mat(Color(0.075, 0.08, 0.09), 0.4, 0.24), false)
+        _sphere(0.018, router_pos + Vector3(0.1, 0.36, antenna_z), router_face)
+    for vent_i in 5:
+        _box(Vector3(0.006, 0.004, 0.035), router_pos + Vector3(0.151, 0.035, -0.14 + float(vent_i) * 0.07), _mat(Color(0.025, 0.03, 0.035), 0.9), false)
+    for port_i in 4:
+        _box(Vector3(0.012, 0.025, 0.052), router_pos + Vector3(0.12, -0.025, -0.19 + float(port_i) * 0.12), _mat(Color(0.015, 0.02, 0.023), 0.6, 0.3), false)
     for i in 3:
         var led_mat := CharacterFactory.emissive_mat(Color(0.3, 1.0, 0.45), 1.5)
         router_led_materials.append(led_mat)

@@ -93,7 +93,10 @@ func _initialize() -> void:
                 hud.dialogue.start_dialogue("Бабушка Зина", ["Сынок, у подъезда человек с планшетом ищет оперативку. Не шуми и спрячь её."], ["Спасибо!"])
         if str(view["name"]).begins_with("ending_"):
             var ending_screen := EndingScreen.new()
-            root.add_child(ending_screen)
+            if hud != null:
+                hud.add_child(ending_screen)
+            else:
+                root.add_child(ending_screen)
             ending_screen.show_ending(str(view["name"]).trim_prefix("ending_"), "Время: 03:42  ·  DDR5 сохранена")
         if view["name"] == "chase" and gm.get("sam") != null:
             (gm.get("sam") as SamAltmanAI).state = SamAltmanAI.State.CHASE

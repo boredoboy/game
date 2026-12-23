@@ -470,6 +470,13 @@ func _build_extended_district() -> void:
     markers["district_garage_outside_yaw"] = 0.0
     _build_district_garage(Vector3(78.0, 0.0, 27.0))
 
+    # Новая жилая улица: два дома, 12 отдельных дверей и 12 полностью меблированных квартир.
+    _build_apartment_courtyard_block(Vector3(84.0, 0.0, -22.0), 1)
+    _build_apartment_courtyard_block(Vector3(112.0, 0.0, -22.0), 2)
+    _box(Vector3(54.0, 0.08, 5.0), Vector3(94.0, 0.04, -10.0), _mats["asphalt"], false)
+    for i in range(5):
+        _box(Vector3(0.12, 0.02, 0.8), Vector3(70.0 + float(i) * 11.0, 0.1, -10.0), _mats["plastic_white"], false, Vector3.ZERO, false)
+
     # Уличные мелочи и ориентиры.
     for i in range(4):
         var lx := 45.0 + float(i) * 8.0
@@ -477,6 +484,43 @@ func _build_extended_district() -> void:
         _box(Vector3(0.5, 0.08, 0.08), Vector3(lx + 0.2, 4.12, 5.0), _mats["metal_grey"], false)
         _sphere(0.12, Vector3(lx + 0.45, 4.0, 5.0), CharacterFactory.emissive_mat(Color(1.0, 0.75, 0.42), 1.8))
         _omni(Vector3(lx + 0.45, 3.9, 5.0), Color(1.0, 0.68, 0.38), 0.75, 11.0, true)
+
+
+func _build_apartment_courtyard_block(center: Vector3, block_index: int) -> void:
+    # Небольшой кирпичный дом с двумя подъездными фасадами; каждая дверь имеет свой интерьер.
+    var width := 22.0
+    var depth := 11.0
+    var wall_color := Color(0.62, 0.48, 0.36) if block_index == 1 else Color(0.47, 0.55, 0.58)
+    var wall_mat := _mat(wall_color, 0.94)
+    var floor_mat: Material = _mats["panel_band"]
+    _box(Vector3(width, 0.38, depth), center + Vector3(0, 0.19, 0), floor_mat)
+    _box(Vector3(width, 4.8, 0.25), center + Vector3(0, 2.6, -depth * 0.5), wall_mat)
+    _box(Vector3(width, 4.8, 0.25), center + Vector3(0, 2.6, depth * 0.5), wall_mat)
+    _box(Vector3(0.25, 4.8, depth), center + Vector3(-width * 0.5, 2.6, 0), wall_mat)
+    _box(Vector3(0.25, 4.8, depth), center + Vector3(width * 0.5, 2.6, 0), wall_mat)
+    _box(Vector3(width + 0.5, 0.28, depth + 0.5), center + Vector3(0, 5.05, 0), _mats["roof_dark"], false)
+    for side in range(2):
+        var face_z := center.z + (-depth * 0.5 - 0.14 if side == 0 else depth * 0.5 + 0.14)
+        var facing := -1.0 if side == 0 else 1.0
+        for door_index in range(3):
+            var unit_index := (block_index - 1) * 6 + side * 3 + door_index + 1
+            var dx := center.x + float(door_index - 1) * 6.7
+            var door_color := [Color(0.43, 0.27, 0.18), Color(0.27, 0.34, 0.38), Color(0.48, 0.38, 0.25)][(unit_index - 1) % 3]
+            _box(Vector3(1.35, 2.25, 0.08), Vector3(dx, 1.13, face_z), _mat(door_color, 0.78), false)
+            _box(Vector3(0.13, 0.13, 0.04), Vector3(dx + 0.45, 1.08, face_z + facing * 0.06), _mats["metal_grey"], false)
+            _box(Vector3(1.65, 1.15, 0.06), Vector3(dx, 3.15, face_z), _mats["window_lit_warm"] if unit_index % 2 == 0 else _mats["window_dark"], false)
+            var suffix := "courtyard_%02d" % unit_index
+            var door_pos := Vector3(dx, 1.0, face_z + facing * 0.4)
+            _interact(_visual_root, door_pos, Vector3(1.65, 2.2, 1.3), "district_enter_%s" % suffix, "Дом %d, квартира %d" % [block_index, door_index + 1 + side * 3], "E — войти в отдельную меблированную квартиру")
+            var room_center := Vector3(220.0 + float(unit_index - 1) * 13.0, 0.0, -7.0)
+            markers["district_%s_inside" % suffix] = room_center + Vector3(0, 0.1, 2.1)
+            markers["district_%s_outside" % suffix] = door_pos + Vector3(0, 0, facing * 0.8)
+            _build_district_flat(room_center, (unit_index + block_index) % 3, suffix)
+    for window_index in range(5):
+        var wx := center.x - 8.0 + float(window_index) * 4.0
+        _box(Vector3(1.55, 1.35, 0.05), Vector3(wx, 3.15, center.z - depth * 0.5 - 0.16), _mats["window_lit_cool"] if window_index % 2 == 0 else _mats["window_dark"], false)
+        _box(Vector3(1.55, 1.35, 0.05), Vector3(wx, 3.15, center.z + depth * 0.5 + 0.16), _mats["window_lit_warm"] if window_index % 2 == 1 else _mats["window_dark"], false)
+    _omni(center + Vector3(0, 3.8, 0), Color(1.0, 0.76, 0.54), 1.3, 14.0, true)
 
 
 func _district_room_shell(center: Vector3, floor_material: Material, wall_material: Material) -> void:

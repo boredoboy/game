@@ -97,6 +97,8 @@ func _ensure_built() -> void:
         "shirt_front": true,
         "tie": true,
         "tablet": true,
+        "leather_jacket": true,
+        "hair": "short_dark",
         "hat": "none",
     })
     visual_root = parts["root"] as Node3D

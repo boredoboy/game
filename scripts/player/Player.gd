@@ -109,7 +109,7 @@ func _build_body() -> void:
 
     viewmodel = Node3D.new()
     viewmodel.name = "ViewModel"
-    viewmodel.position = Vector3(0.26, -0.22, -0.5)
+    viewmodel.position = Vector3(0.31, -0.31, -0.62)
     viewmodel.rotation_degrees = Vector3(-8, -14, 4)
     camera.add_child(viewmodel)
 
@@ -315,7 +315,7 @@ func set_viewmodel_item(item_id: String) -> void:
     if item_id.is_empty():
         return
     var visual := ItemPickup.build_visual(item_id)
-    visual.scale = Vector3.ONE * 1.5
+    visual.scale = Vector3.ONE * 0.85
     visual.rotation_degrees = Vector3(18, -28, 8)
     viewmodel.add_child(visual)
 

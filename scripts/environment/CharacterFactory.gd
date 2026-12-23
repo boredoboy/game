@@ -77,6 +77,8 @@ static func build_humanoid(options: Dictionary) -> Dictionary:
     var pants: Color = options.get("pants", Color(0.16, 0.16, 0.2))
     var skin_mat := mat(skin, 0.65)
     var clothes_mat := mat(clothes, 0.85)
+    if bool(options.get("leather_jacket", false)):
+        clothes_mat = mat(clothes, 0.34, 0.12)
     var pants_mat := mat(pants, 0.9)
     var shoe_mat := mat(Color(0.1, 0.09, 0.09), 0.5)
 
@@ -103,6 +105,13 @@ static func build_humanoid(options: Dictionary) -> Dictionary:
     if bool(options.get("long_coat", false)):
         torso_height = 0.85
     add_box(root, "Torso", Vector3(0.46, torso_height, 0.24), Vector3(0, 1.0 + torso_height * 0.5, 0), clothes_mat)
+    if bool(options.get("leather_jacket", false)):
+        var seam_mat := mat(Color(0.24, 0.25, 0.28), 0.42, 0.08)
+        add_box(root, "JacketLeftLap", Vector3(0.1, 0.48, 0.025), Vector3(-0.105, 1.67, 0.135), seam_mat)
+        add_box(root, "JacketRightLap", Vector3(0.1, 0.48, 0.025), Vector3(0.105, 1.67, 0.135), seam_mat)
+        add_box(root, "JacketZip", Vector3(0.012, 0.57, 0.012), Vector3(0, 1.42, 0.145), mat(Color(0.5, 0.48, 0.4), 0.3, 0.7))
+        for seam_y in [1.2, 1.32, 1.44, 1.56, 1.68]:
+            add_box(root, "Stitch", Vector3(0.008, 0.02, 0.008), Vector3(-0.17, seam_y, 0.14), seam_mat)
     if bool(options.get("shirt_front", false)):
         add_box(root, "Shirt", Vector3(0.2, torso_height * 0.8, 0.02), Vector3(0, 1.0 + torso_height * 0.5, 0.13), mat(Color(0.9, 0.9, 0.88), 0.7))
     if bool(options.get("tie", false)):
@@ -150,12 +159,32 @@ static func build_humanoid(options: Dictionary) -> Dictionary:
         (head_mat as StandardMaterial3D).albedo_texture = options["face_texture"] as Texture2D
         (head_mat as StandardMaterial3D).roughness = 0.65
     add_sphere(head, "Skull", 0.145, Vector3(0, 0, 0), head_mat, Vector3(0.92, 1.08, 0.98))
-    add_sphere(head, "Nose", 0.032, Vector3(0, -0.02, 0.135), skin_mat)
-    add_box(head, "BrowL", Vector3(0.07, 0.018, 0.012), Vector3(-0.055, 0.045, 0.128), mat(Color(0.18, 0.14, 0.1), 0.9))
-    add_box(head, "BrowR", Vector3(0.07, 0.018, 0.012), Vector3(0.055, 0.045, 0.128), mat(Color(0.18, 0.14, 0.1), 0.9))
-    add_box(head, "EyeL", Vector3(0.028, 0.02, 0.01), Vector3(-0.055, 0.01, 0.135), mat(Color(0.08, 0.07, 0.07), 0.4))
-    add_box(head, "EyeR", Vector3(0.028, 0.02, 0.01), Vector3(0.055, 0.01, 0.135), mat(Color(0.08, 0.07, 0.07), 0.4))
-    add_box(head, "Mouth", Vector3(0.055, 0.014, 0.01), Vector3(0, -0.085, 0.128), mat(Color(0.35, 0.2, 0.18), 0.7))
+    # Лицо из отдельных объёмных анатомических форм: челюсть, скулы, уши,
+    # переносье, кончик носа, белки глаз/радужки и объёмные губы — не эмодзи.
+    add_sphere(head, "Jaw", 0.105, Vector3(0, -0.075, 0.045), skin_mat, Vector3(0.88, 0.62, 0.78))
+    add_sphere(head, "CheekL", 0.048, Vector3(-0.082, -0.035, 0.091), skin_mat, Vector3(1.0, 0.72, 0.58))
+    add_sphere(head, "CheekR", 0.048, Vector3(0.082, -0.035, 0.091), skin_mat, Vector3(1.0, 0.72, 0.58))
+    add_sphere(head, "EarL", 0.041, Vector3(-0.137, -0.005, 0.005), skin_mat, Vector3(0.48, 0.82, 0.7))
+    add_sphere(head, "EarR", 0.041, Vector3(0.137, -0.005, 0.005), skin_mat, Vector3(0.48, 0.82, 0.7))
+    add_sphere(head, "NoseBridge", 0.037, Vector3(0, 0.005, 0.128), skin_mat, Vector3(0.66, 1.5, 0.82))
+    add_sphere(head, "NoseTip", 0.035, Vector3(0, -0.045, 0.151), skin_mat, Vector3(1.08, 0.76, 0.82))
+    var eye_white := mat(Color(0.88, 0.84, 0.76), 0.38)
+    var iris_mat := mat(Color(0.28, 0.2, 0.13), 0.32)
+    var pupil_mat := mat(Color(0.025, 0.023, 0.02), 0.22)
+    for side in [-1.0, 1.0]:
+        var ex: float = side * 0.055
+        add_sphere(head, "EyeSocket", 0.034, Vector3(ex, 0.018, 0.121), mat(Color(0.58, 0.41, 0.32), 0.72), Vector3(1.1, 0.72, 0.45))
+        add_sphere(head, "Eye", 0.026, Vector3(ex, 0.016, 0.137), eye_white, Vector3(1.0, 0.76, 0.42))
+        add_sphere(head, "Iris", 0.013, Vector3(ex, 0.015, 0.148), iris_mat, Vector3(1.0, 1.0, 0.52))
+        add_sphere(head, "Pupil", 0.007, Vector3(ex, 0.015, 0.154), pupil_mat, Vector3(1.0, 1.0, 0.5))
+        add_sphere(head, "Brow", 0.027, Vector3(ex, 0.057, 0.123), mat(Color(0.19, 0.14, 0.11), 0.88), Vector3(1.5, 0.36, 0.5))
+    add_sphere(head, "UpperLip", 0.024, Vector3(0, -0.087, 0.127), mat(Color(0.38, 0.2, 0.18), 0.58), Vector3(1.15, 0.46, 0.45))
+    add_sphere(head, "LowerLip", 0.022, Vector3(0, -0.103, 0.123), mat(Color(0.48, 0.27, 0.24), 0.58), Vector3(1.0, 0.42, 0.42))
+    var hair_mat := mat(Color(0.13, 0.11, 0.095), 0.86)
+    if str(options.get("hair", "short_dark")) != "none":
+        add_sphere(head, "HairCap", 0.15, Vector3(0, 0.074, -0.012), hair_mat, Vector3(1.02, 0.52, 1.0))
+        add_sphere(head, "SideburnL", 0.035, Vector3(-0.12, -0.015, 0.015), hair_mat, Vector3(0.52, 1.35, 0.6))
+        add_sphere(head, "SideburnR", 0.035, Vector3(0.12, -0.015, 0.015), hair_mat, Vector3(0.52, 1.35, 0.6))
 
     var hat := str(options.get("hat", "none"))
     if hat == "kerchief":

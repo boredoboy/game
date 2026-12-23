@@ -50,7 +50,17 @@ func _ensure_built() -> void:
         return
     _built = true
     set_anchors_preset(Control.PRESET_FULL_RECT)
+    _sync_viewport_size()
+    if get_viewport() != null and not get_viewport().size_changed.is_connected(_sync_viewport_size):
+        get_viewport().size_changed.connect(_sync_viewport_size)
     _build_ui()
+
+
+func _sync_viewport_size() -> void:
+    # A Control parented beneath CanvasLayer/Node3D may otherwise retain a zero rect;
+    # explicitly size the final card to the viewport so its opaque background and layout render.
+    if get_viewport() != null:
+        size = get_viewport().get_visible_rect().size
 
 
 var _title_label: Label

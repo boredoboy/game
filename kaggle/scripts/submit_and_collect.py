@@ -131,5 +131,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except Exception as exc:
         # exception text is authored here and deliberately excludes raw Kaggle stderr.
-        print(f"ASSET_WORKER_ERROR: {exc}", file=sys.stderr)
+        safe_message = str(exc).replace("%", "25").replace("\n", " ")[:500]
+        print(f"::error::ASSET_WORKER_ERROR: {safe_message}")
+        print(f"ASSET_WORKER_ERROR: {safe_message}", file=sys.stderr)
         raise SystemExit(1)

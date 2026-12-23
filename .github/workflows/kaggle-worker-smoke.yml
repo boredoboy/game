@@ -70,6 +70,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kaggle-${{ github.event.inputs.worker }}-smoke-report
-          path: |\n            kaggle-smoke-output/worker-summary.json\n            kaggle-smoke-output/refrigerator.glb
+          path: |
+            kaggle-smoke-output/worker-summary.json
+            kaggle-smoke-output/refrigerator.glb
           if-no-files-found: ignore
           retention-days: 7

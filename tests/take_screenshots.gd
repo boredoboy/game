@@ -78,30 +78,47 @@ func _initialize() -> void:
     for view in views:
         if requested_view != "all" and requested_view != str(view["name"]):
             continue
-        player.global_position = view["pos"]
-        player.rotation = Vector3(0, view["yaw"], 0)
+        var shot_pos: Vector3 = view["pos"]
+        var shot_yaw: float = float(view["yaw"])
+        var shot_pitch: float = float(view["pitch"])
+        var target_node: Node3D = null
+        if view["name"] == "grandmothers":
+            target_node = get_first_node_in_group("babushkas") as Node3D
+        elif view["name"] == "cat":
+            target_node = get_first_node_in_group("cat") as Node3D
+        elif view["name"] == "drones":
+            gm.call("_set_hardcore_actors_visible", true)
+            target_node = get_first_node_in_group("drones") as Node3D
+        if target_node != null:
+            shot_pos = target_node.global_position + Vector3(1.0, 1.0, 2.4)
+            var target_delta: Vector3 = target_node.global_position + Vector3(0, 0.8, 0) - shot_pos
+            shot_yaw = atan2(-target_delta.x, -target_delta.z)
+            shot_pitch = -0.06
+        player.global_position = shot_pos
+        player.rotation = Vector3(0, shot_yaw, 0)
         if head != null:
-            head.rotation = Vector3(view["pitch"], 0, 0)
+            head.rotation = Vector3(shot_pitch, 0, 0)
+        var viewmodel: Node3D = player.get("viewmodel") as Node3D
+        if viewmodel != null:
+            viewmodel.visible = false # unobstructed environment and character review
         var gm: Node = instance
         var hud: HUD = gm.get("hud") as HUD
         if hud != null:
             if view["name"] == "inventory":
+                hud.inventory_ui.refresh(gm.get("inventory") as InventoryManager)
                 hud.inventory_ui.set_inventory_open(true)
             elif view["name"] == "phone":
                 hud.phone.set_phone_open(true)
             elif view["name"] == "dialogue":
                 hud.dialogue.start_dialogue("Бабушка Зина", ["Сынок, у подъезда человек с планшетом ищет оперативку. Не шуми и спрячь её."], ["Спасибо!"])
         if str(view["name"]).begins_with("ending_"):
-            var ending_screen := EndingScreen.new()
-            if hud != null:
-                hud.add_child(ending_screen)
-            else:
-                root.add_child(ending_screen)
-            ending_screen.show_ending(str(view["name"]).trim_prefix("ending_"), "Время: 03:42  ·  DDR5 сохранена")
+            var ending_id: String = str(view["name"]).trim_prefix("ending_")
+            # Use the real gameplay route; each ending has a deliberate lead-in delay.
+            gm.call("_trigger_ending", ending_id)
+            for _ending_frame in 110:
+                await process_frame
         if view["name"] == "chase" and gm.get("sam") != null:
             (gm.get("sam") as SamAltmanAI).state = SamAltmanAI.State.CHASE
-        if view["name"] == "drones":
-            gm.call("_set_hardcore_actors_visible", true)
         for _frame in 3:
             await process_frame
         _capture(str(view["name"]))

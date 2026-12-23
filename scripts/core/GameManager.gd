@@ -49,6 +49,7 @@ var _microwave_cooldown_until: float = 0.0
 var _spam_cooldown_until: float = 0.0
 var _pc_screen_on: bool = false
 var _cash_taken: Dictionary = {}
+var _apartment_clues_seen: Dictionary = {}
 var _thaw_pending: bool = false
 var _door_by_player: bool = false
 var _lift_target_y: float = 0.15
@@ -1291,6 +1292,9 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
         _enter_hide(interactable as HideSpot)
         return
     var iid := interactable.interaction_id
+    if iid.begins_with("apartment_object:"):
+        _inspect_courtyard_apartment_object(iid)
+        return
     if iid.begins_with("district_enter_"):
         var enter_area_id := iid.trim_prefix("district_enter_")
         _district_transition("district_%s_inside" % enter_area_id)
@@ -1378,12 +1382,59 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
                 hud.show_toast(interactable.get_prompt_title(), 3.5, Color(0.85, 0.9, 0.95))
 
 
+func _inspect_courtyard_apartment_object(interaction_id: String) -> void:
+    var parts := interaction_id.split(":")
+    if parts.size() != 3:
+        return
+    var home_index := int(parts[1])
+    var object_index := int(parts[2])
+    var profile: Dictionary = world_builder.get_marker("district_home_profile_%02d" % home_index, {})
+    var objects: Array = profile.get("objects", [])
+    if object_index < 0 or object_index >= objects.size():
+        return
+    var item: Dictionary = objects[object_index]
+    var clue_id := "%02d:%02d" % [home_index, object_index]
+    if _apartment_clues_seen.has(clue_id):
+        hud.show_toast("Ты уже осматривал эту вещь. История жильца: %s" % str(profile.get("resident", "сосед")), 3.0, Color(0.75, 0.85, 0.95))
+        return
+    _apartment_clues_seen[clue_id] = true
+    var kind := str(item.get("kind", ""))
+    var p: Vector3 = player.global_position
+    if kind == "radio" or kind == "computer":
+        noise_manager.emit_noise(p, 7.0 if kind == "radio" else 4.0, "apartment_%s" % kind, 0.65)
+        AudioManager.play_sfx_3d("router_static", p, -18.0, 8.0)
+    elif kind == "tools":
+        hallucination_manager.apply_calm(1.5, 4.0)
+    var clue_text := str(item.get("text", "Обычная вещь соседей."))
+    var resident := str(profile.get("resident", "Житель"))
+    hud.show_toast("%s · %s: %s" % [resident, str(item.get("title", "Находка")), clue_text], 6.0, Color(0.88, 0.84, 0.68))
+    hud.phone.push_message("Соседская история %02d · %s: %s" % [home_index, str(item.get("title", "Находка")), clue_text])
+    if _apartment_clues_seen.size() >= _courtyard_clue_total():
+        hud.phone.push_message("Ты выслушал истории всего нового подъезда. Соседи знают, кому можно доверить ключи.")
+        hud.show_toast("Все истории соседей собраны. В подъезде больше не кажется, что ты здесь чужой.", 6.0, Color(0.72, 1.0, 0.78))
+
+
+func _courtyard_clue_total() -> int:
+    var total := 0
+    for home_index in range(1, 13):
+        var profile: Dictionary = world_builder.get_marker("district_home_profile_%02d" % home_index, {})
+        var objects: Array = profile.get("objects", [])
+        total += objects.size()
+    return total
+
+
 func _district_transition(marker_name: String) -> void:
     var destination: Vector3 = world_builder.get_marker(marker_name, player.global_position)
     var exit_yaw := float(world_builder.markers.get("%s_yaw" % marker_name, 180.0 if marker_name.ends_with("_outside") else 0.0))
     player.exit_hide(destination, exit_yaw)
     hud.set_hidden_ui(false)
-    hud.show_toast("%s" % ("Вы вышли на улицу." if marker_name.ends_with("_outside") else "Вы вошли внутрь."), 2.2, Color(0.75, 0.9, 1.0))
+    if marker_name.contains("courtyard_") and marker_name.ends_with("_inside"):
+        var home_suffix := marker_name.trim_prefix("district_").trim_suffix("_inside")
+        var resident_name := str(world_builder.get_marker("district_home_resident_%02d" % int(home_suffix.trim_prefix("courtyard_")), "Сосед"))
+        var resident_story := str(world_builder.get_marker("district_home_story_%02d" % int(home_suffix.trim_prefix("courtyard_")), "В квартире тихо."))
+        hud.show_toast("%s. %s" % [resident_name, resident_story], 5.5, Color(0.88, 0.82, 0.68))
+    else:
+        hud.show_toast("%s" % ("Вы вышли на улицу." if marker_name.ends_with("_outside") else "Вы вошли внутрь."), 2.2, Color(0.75, 0.9, 1.0))
 
 
 func _find_pickup_ancestor(node: Node) -> ItemPickup:

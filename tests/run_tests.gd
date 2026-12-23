@@ -47,10 +47,23 @@ func _process(_delta: float) -> bool:
         if built_world != null:
             for district_marker in ["district_flat_1_inside", "district_flat_2_inside", "district_flat_3_inside", "district_tower_0_1_inside", "district_tower_0_2_inside", "district_tower_0_3_inside", "district_tower_1_1_inside", "district_tower_1_2_inside", "district_tower_2_1_inside", "district_tower_2_2_inside", "district_shop_inside", "district_garage_inside"]:
                 _check(built_world.markers.has(district_marker), "новый городской интерьер имеет точку входа: %s" % district_marker)
+            var courtyard_residents: Dictionary = {}
             for apartment_number in range(1, 13):
                 var apartment_suffix := "courtyard_%02d" % apartment_number
                 _check(built_world.markers.has("district_%s_inside" % apartment_suffix), "новый квартал: интерьер квартиры %02d существует" % apartment_number)
                 _check(built_world.markers.has("district_%s_outside" % apartment_suffix), "новый квартал: обратный портал квартиры %02d существует" % apartment_number)
+                var home_profile: Dictionary = built_world.markers.get("district_home_profile_%02d" % apartment_number, {})
+                var resident_name := str(home_profile.get("resident", ""))
+                _check(not resident_name.is_empty(), "квартира %02d имеет собственное имя жильца" % apartment_number)
+                courtyard_residents[resident_name] = true
+                var home_objects: Array = home_profile.get("objects", [])
+                _check(home_objects.size() == 4, "квартира %02d содержит четыре интерактивные истории" % apartment_number)
+            _check(courtyard_residents.size() == 12, "у каждого дома уникальная история жильца")
+            var apartment_object_count := 0
+            for node in get_tree().get_nodes_in_group("interactables"):
+                if node is InteractableObject and (node as InteractableObject).interaction_id.begins_with("apartment_object:"):
+                    apartment_object_count += 1
+            _check(apartment_object_count == 48, "в 12 квартирах доступны 48 интерактивных предметов")
             _check(built_world.nav.points.has(156), "граф навигации продолжается до новых гаражей")
             var car_hide := built_world.markers.get("garage_car_hide_spot", null) as HideSpot
             _check(car_hide != null and car_hide.spot_id == "garage_car", "в гараже создано укрытие для салона автомобиля")

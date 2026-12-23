@@ -6,6 +6,7 @@ extends Node3D
 
 signal world_built
 
+const ApartmentCatalog = preload("res://scripts/environment/ApartmentCatalog.gd")
 const FLOOR_H: float = 3.2
 const BLD_X1: float = -20.0
 const BLD_X2: float = 20.0
@@ -515,7 +516,11 @@ func _build_apartment_courtyard_block(center: Vector3, block_index: int) -> void
             var room_center := Vector3(220.0 + float(unit_index - 1) * 13.0, 0.0, -7.0)
             markers["district_%s_inside" % suffix] = room_center + Vector3(0, 0.1, 2.1)
             markers["district_%s_outside" % suffix] = door_pos + Vector3(0, 0, facing * 0.8)
+            var home_profile: Dictionary = ApartmentCatalog.home(unit_index - 1)
+            markers["district_home_profile_%02d" % unit_index] = home_profile
+            markers["district_home_resident_%02d" % unit_index] = str(home_profile.get("resident", "Житель"))
             _build_district_flat(room_center, (unit_index + block_index) % 3, suffix)
+            _decorate_courtyard_apartment(room_center, home_profile, unit_index)
     for window_index in range(5):
         var wx := center.x - 8.0 + float(window_index) * 4.0
         _box(Vector3(1.55, 1.35, 0.05), Vector3(wx, 3.15, center.z - depth * 0.5 - 0.16), _mats["window_lit_cool"] if window_index % 2 == 0 else _mats["window_dark"], false)
@@ -535,6 +540,82 @@ func _district_room_shell(center: Vector3, floor_material: Material, wall_materi
     _box(Vector3(2.4, 0.45, 0.16), center + Vector3(0, 2.58, 4.0), wall_material, true)
     _box(Vector3(1.6, 0.08, 0.5), center + Vector3(-1.9, 0.65, 2.8), _mats["metal_grey"], false)
     _box(Vector3(0.035, 1.0, 0.03), center + Vector3(0.82, 1.0, 3.48), CharacterFactory.emissive_mat(Color(0.3, 0.85, 0.45), 0.7), false)
+
+
+func _decorate_courtyard_apartment(center: Vector3, profile: Dictionary, home_index: int) -> void:
+    var resident := str(profile.get("resident", "Житель"))
+    var story := str(profile.get("story", "В квартире живут соседи."))
+    var nameplate := Label3D.new()
+    nameplate.name = "ApartmentResidentNameplate_%02d" % home_index
+    nameplate.text = resident
+    nameplate.font_size = 30
+    nameplate.pixel_size = 0.006
+    nameplate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    nameplate.modulate = Color(0.92, 0.84, 0.65)
+    nameplate.outline_size = 4
+    nameplate.position = center + Vector3(0, 2.35, 3.88)
+    _visual_root.add_child(nameplate)
+    var objects: Array = profile.get("objects", [])
+    for object_index in range(objects.size()):
+        var item: Dictionary = objects[object_index]
+        var kind := str(item.get("kind", "box"))
+        var local_pos: Vector3 = item.get("pos", Vector3.ZERO)
+        var p := center + local_pos
+        var tint: Color = item.get("color", Color(0.42, 0.34, 0.24))
+        var material := _mat(tint, 0.78)
+        match kind:
+            "radio":
+                _box(Vector3(0.72, 0.42, 0.34), p + Vector3(0, 0.28, 0), material, false)
+                _box(Vector3(0.42, 0.18, 0.025), p + Vector3(0, 0.33, 0.18), _mats["window_lit_warm"], false)
+                for speaker_x in [-0.25, 0.25]:
+                    _cylinder(0.09, 0.025, p + Vector3(speaker_x, 0.3, 0.2), _mats["plastic_dark"], false)
+                _cylinder(0.035, 0.22, p + Vector3(0.28, 0.65, -0.08), _mats["metal_grey"], false)
+            "computer":
+                _box(Vector3(0.72, 0.5, 0.14), p + Vector3(0, 0.62, 0), _mats["plastic_dark"], false)
+                _box(Vector3(0.58, 0.34, 0.025), p + Vector3(0, 0.65, 0.085), _mats["window_lit_cool"], false)
+                _box(Vector3(0.48, 0.04, 0.2), p + Vector3(0, 0.27, 0.25), material, false)
+                _box(Vector3(0.12, 0.32, 0.24), p + Vector3(-0.48, 0.18, -0.08), _mats["plastic_dark"], false)
+            "bookcase":
+                _box(Vector3(0.82, 1.35, 0.24), p + Vector3(0, 0.68, 0), material, false)
+                for shelf_y in [0.28, 0.62, 0.96, 1.28]:
+                    _box(Vector3(0.76, 0.045, 0.28), p + Vector3(0, shelf_y, 0.06), _mats["wood_light"], false)
+                for book_index in range(5):
+                    var book_color: Color = [Color(0.58, 0.18, 0.12), Color(0.16, 0.32, 0.44), Color(0.68, 0.52, 0.24), Color(0.26, 0.4, 0.24)][(book_index + home_index) % 4]
+                    _box(Vector3(0.09, 0.25 + float(book_index % 2) * 0.06, 0.16), p + Vector3(-0.3 + float(book_index) * 0.14, 0.45, 0.08), _mat(book_color, 0.94), false)
+            "plant":
+                _cylinder(0.18, 0.3, p + Vector3(0, 0.15, 0), _mats["wood_dark"], false, 0.14)
+                _cylinder(0.025, 0.52, p + Vector3(0, 0.48, 0), _mats["trunk"], false)
+                for leaf_index in range(5):
+                    var angle := TAU * float(leaf_index) / 5.0
+                    _sphere(0.15, p + Vector3(cos(angle) * 0.14, 0.58 + float(leaf_index % 2) * 0.12, sin(angle) * 0.14), material, Vector3(0.8, 1.5, 0.8))
+            "clock":
+                _cylinder(0.27, 0.06, p + Vector3(0, 0.35, 0), material, false)
+                _cylinder(0.19, 0.018, p + Vector3(0, 0.36, 0.04), _mats["plastic_white"], false)
+                _box(Vector3(0.035, 0.14, 0.02), p + Vector3(0, 0.4, 0.06), _mats["plastic_dark"], false)
+                _box(Vector3(0.11, 0.025, 0.02), p + Vector3(0.04, 0.36, 0.06), _mats["plastic_dark"], false)
+            "toy":
+                _box(Vector3(0.52, 0.18, 0.2), p + Vector3(0, 0.14, 0), material, false)
+                for wheel_x in [-0.18, 0.18]:
+                    _cylinder(0.09, 0.035, p + Vector3(wheel_x, 0.06, 0.12), _mats["plastic_dark"], false)
+                _sphere(0.12, p + Vector3(0.08, 0.3, 0), _mat(Color(0.85, 0.72, 0.4), 0.8))
+            "tools":
+                _box(Vector3(0.65, 0.24, 0.46), p + Vector3(0, 0.18, 0), material, false)
+                _box(Vector3(0.48, 0.055, 0.05), p + Vector3(0, 0.34, 0.24), _mats["metal_grey"], false)
+                for tool_index in range(3):
+                    _cylinder(0.025, 0.38, p + Vector3(-0.18 + float(tool_index) * 0.18, 0.49, 0.12), _mats["metal_grey"], false)
+            "knit":
+                _box(Vector3(0.48, 0.2, 0.4), p + Vector3(0, 0.12, 0), material, false)
+                for thread_index in range(4):
+                    _cylinder(0.035, 0.45, p + Vector3(-0.16 + float(thread_index) * 0.1, 0.38, 0.08), _mats["curtain"], false)
+            "note":
+                _box(Vector3(0.62, 0.48, 0.035), p, material, false, Vector3(0, 0, -3.0), false)
+                for line_index in range(4):
+                    _box(Vector3(0.42 - float(line_index % 2) * 0.08, 0.018, 0.012), p + Vector3(-0.02, 0.12 - float(line_index) * 0.075, 0.025), _mats["metal_grey"], false)
+            _:
+                _box(Vector3(0.6, 0.45, 0.35), p + Vector3(0, 0.22, 0), material, false)
+        var interaction_id := "apartment_object:%02d:%02d" % [home_index, object_index]
+        _interact(_visual_root, p + Vector3(0, 0.48, 0.15), Vector3(1.0, 1.15, 0.9), interaction_id, str(item.get("title", "Осмотреть вещь")), "E — осмотреть; жильцы: %s" % resident)
+    markers["district_home_story_%02d" % home_index] = story
 
 
 func _build_district_flat(center: Vector3, variant: int, portal_suffix: String) -> void:

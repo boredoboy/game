@@ -60,7 +60,7 @@ func _process(_delta: float) -> bool:
                 _check(home_objects.size() == 4, "квартира %02d содержит четыре интерактивные истории" % apartment_number)
             _check(courtyard_residents.size() == 12, "у каждого дома уникальная история жильца")
             var apartment_object_count := 0
-            for node in get_tree().get_nodes_in_group("interactables"):
+            for node in _game_instance.get_tree().get_nodes_in_group("interactables"):
                 if node is InteractableObject and (node as InteractableObject).interaction_id.begins_with("apartment_object:"):
                     apartment_object_count += 1
             _check(apartment_object_count == 48, "в 12 квартирах доступны 48 интерактивных предметов")

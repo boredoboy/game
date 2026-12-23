@@ -1388,7 +1388,7 @@ func _inspect_courtyard_apartment_object(interaction_id: String) -> void:
         return
     var home_index := int(parts[1])
     var object_index := int(parts[2])
-    var profile: Dictionary = world_builder.get_marker("district_home_profile_%02d" % home_index, {})
+    var profile: Dictionary = world_builder.markers.get("district_home_profile_%02d" % home_index, {})
     var objects: Array = profile.get("objects", [])
     if object_index < 0 or object_index >= objects.size():
         return
@@ -1417,7 +1417,7 @@ func _inspect_courtyard_apartment_object(interaction_id: String) -> void:
 func _courtyard_clue_total() -> int:
     var total := 0
     for home_index in range(1, 13):
-        var profile: Dictionary = world_builder.get_marker("district_home_profile_%02d" % home_index, {})
+        var profile: Dictionary = world_builder.markers.get("district_home_profile_%02d" % home_index, {})
         var objects: Array = profile.get("objects", [])
         total += objects.size()
     return total
@@ -1430,8 +1430,9 @@ func _district_transition(marker_name: String) -> void:
     hud.set_hidden_ui(false)
     if marker_name.contains("courtyard_") and marker_name.ends_with("_inside"):
         var home_suffix := marker_name.trim_prefix("district_").trim_suffix("_inside")
-        var resident_name := str(world_builder.get_marker("district_home_resident_%02d" % int(home_suffix.trim_prefix("courtyard_")), "Сосед"))
-        var resident_story := str(world_builder.get_marker("district_home_story_%02d" % int(home_suffix.trim_prefix("courtyard_")), "В квартире тихо."))
+        var resident_index := int(home_suffix.trim_prefix("courtyard_"))
+        var resident_name := str(world_builder.markers.get("district_home_resident_%02d" % resident_index, "Сосед"))
+        var resident_story := str(world_builder.markers.get("district_home_story_%02d" % resident_index, "В квартире тихо."))
         hud.show_toast("%s. %s" % [resident_name, resident_story], 5.5, Color(0.88, 0.82, 0.68))
     else:
         hud.show_toast("%s" % ("Вы вышли на улицу." if marker_name.ends_with("_outside") else "Вы вошли внутрь."), 2.2, Color(0.75, 0.9, 1.0))

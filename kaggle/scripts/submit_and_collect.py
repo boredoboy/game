@@ -31,9 +31,19 @@ def run_cli(args: list[str], *, capture: bool = True) -> subprocess.CompletedPro
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Kaggle CLI request timed out ({args[0]}).") from exc
     if result.returncode:
-        # Do not expose raw stderr: some Kaggle CLI versions echo credential prefixes.
+        # Kaggle CLI errors are useful for metadata/API debugging, but may echo a token prefix.
+        # Redact both the injected secret and common credential representations before reporting.
+        stderr = result.stderr or ""
+        token = os.environ.get("KAGGLE_API_TOKEN", "")
+        if token:
+            stderr = stderr.replace(token, "[REDACTED]")
+        stderr = re.sub(r"(?i)KGAT_[A-Za-z0-9_-]+", "[REDACTED_TOKEN]", stderr)
+        stderr = re.sub(r"(?i)Bearer\s+\S+", "Bearer [REDACTED]", stderr)
+        stderr = re.sub(r"(?i)(authorization|api[_ -]?token|password|secret)(\s*[:=]\s*)\S+", r"\1\2[REDACTED]", stderr)
+        safe_lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+        safe_diagnostic = " | ".join(safe_lines)[-700:]
         safe_operation = " ".join(args[:2])
-        raise RuntimeError(f"Kaggle CLI request failed ({safe_operation}, exit={result.returncode}); stderr suppressed.")
+        raise RuntimeError(f"Kaggle CLI request failed ({safe_operation}, exit={result.returncode}); {safe_diagnostic or 'no safe diagnostic available'}")
     return result
 
 

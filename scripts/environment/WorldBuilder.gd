@@ -564,9 +564,13 @@ func _build_district_garage(center: Vector3) -> void:
     _visual_root.add_child(car)
     var glass := car.get_node_or_null("CabinGlass") as MeshInstance3D
     if glass != null:
-        var windshield := _mat(Color(0.08, 0.13, 0.16, 0.28), 0.22, 0.35)
-        windshield.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-        glass.material_override = windshield
+        glass.visible = false # Не помещаем камеру внутрь тёмного сплошного блока остекления.
+    var glazing := _mat(Color(0.08, 0.14, 0.18, 0.16), 0.2, 0.3)
+    glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    _box(Vector3(1.48, 0.42, 0.04), car_pos + Vector3(0, 1.2, 0.78), glazing, false, Vector3(-18, 0, 0))
+    _box(Vector3(1.35, 0.38, 0.04), car_pos + Vector3(0, 1.2, -0.92), glazing, false, Vector3(18, 0, 0))
+    for side in [-1.0, 1.0]:
+        _box(Vector3(0.035, 0.42, 1.25), car_pos + Vector3(side * 0.78, 1.2, -0.08), glazing, false)
     # Салон: сиденья, приборная панель, руль и рычаг передач хорошо видны из укрытия.
     for seat_z in [-0.7, -1.45]:
         for seat_x in [-0.42, 0.42]:

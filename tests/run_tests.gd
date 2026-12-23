@@ -52,6 +52,16 @@ func _process(_delta: float) -> bool:
             _check(car_hide != null and car_hide.spot_id == "garage_car", "в гараже создано укрытие для салона автомобиля")
             if car_hide != null:
                 _check(car_hide.hide_camera_pos.distance_to(car_hide.exit_pos) > 1.0, "укрытие в машине имеет разные точки посадки и выхода")
+                var game_manager := _game_instance as GameManager
+                var active_player := get_first_node_in_group("player") as Player
+                game_manager.call("_district_transition", "district_shop_inside")
+                _check(active_player.global_position.distance_to(built_world.get_marker("district_shop_inside")) < 0.1, "портал магазина переносит игрока в интерьер")
+                game_manager.call("_district_transition", "district_shop_outside")
+                _check(active_player.global_position.distance_to(built_world.get_marker("district_shop_outside")) < 0.1, "выход из магазина возвращает игрока на улицу")
+                game_manager.call("_enter_hide", car_hide)
+                _check(active_player.hidden and active_player.global_position.distance_to(car_hide.hide_camera_pos) < 0.1, "укрытие переносит камеру в салон автомобиля")
+                game_manager.call("_exit_hide")
+                _check(not active_player.hidden and active_player.global_position.distance_to(car_hide.exit_pos) < 0.1, "выход из машины возвращает игрока рядом с водительской дверью")
     if _game_instance != null:
         var final_card: EndingScreen = _game_instance.get("ending_screen") as EndingScreen
         _check(final_card != null, "production EndingScreen создан на отдельном CanvasLayer")

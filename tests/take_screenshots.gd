@@ -62,7 +62,7 @@ func _initialize() -> void:
         {"name": "district_street", "pos": Vector3(46.5, 1.8, 7.5), "yaw": -PI * 0.5, "pitch": -0.05},
         {"name": "district_flat", "pos": Vector3(79, 0.1, -5.0), "yaw": 0.1, "pitch": -0.05},
         {"name": "district_shop", "pos": Vector3(78, 0.1, 11), "yaw": 0.0, "pitch": -0.05},
-        {"name": "district_garage", "pos": Vector3(76.4, 0.1, 27.3), "yaw": PI * 0.65, "pitch": -0.02},
+        {"name": "district_garage", "pos": Vector3(78, 0.1, 30.2), "yaw": 0.0, "pitch": -0.02},
         {"name": "garage_car_interior", "pos": Vector3(77.66, 0.0, 26.8), "yaw": PI, "pitch": -0.04},
         {"name": "sam_closeup", "pos": sam_cam_pos, "yaw": atan2(-to_sam.x, -to_sam.z), "pitch": -0.08},
         {"name": "entry_hall", "pos": Vector3(5.8, 3.0, -12.8), "yaw": -0.45, "pitch": -0.04},
@@ -113,6 +113,7 @@ func _initialize() -> void:
             shot_yaw = atan2(-target_delta.x, -target_delta.z)
             shot_pitch = atan2(target_delta.y, Vector2(target_delta.x, target_delta.z).length())
         player.global_position = shot_pos
+        player.set("hidden", str(view["name"]) == "garage_car_interior")
         player.rotation = Vector3(0, shot_yaw, 0)
         if head != null:
             head.rotation = Vector3(shot_pitch, 0, 0)

@@ -505,7 +505,7 @@ func _build_apartment_courtyard_block(center: Vector3, block_index: int) -> void
         for door_index in range(3):
             var unit_index := (block_index - 1) * 6 + side * 3 + door_index + 1
             var dx := center.x + float(door_index - 1) * 6.7
-            var door_color := [Color(0.43, 0.27, 0.18), Color(0.27, 0.34, 0.38), Color(0.48, 0.38, 0.25)][(unit_index - 1) % 3]
+            var door_color: Color = [Color(0.43, 0.27, 0.18), Color(0.27, 0.34, 0.38), Color(0.48, 0.38, 0.25)][(unit_index - 1) % 3]
             _box(Vector3(1.35, 2.25, 0.08), Vector3(dx, 1.13, face_z), _mat(door_color, 0.78), false)
             _box(Vector3(0.13, 0.13, 0.04), Vector3(dx + 0.45, 1.08, face_z + facing * 0.06), _mats["metal_grey"], false)
             _box(Vector3(1.65, 1.15, 0.06), Vector3(dx, 3.15, face_z), _mats["window_lit_warm"] if unit_index % 2 == 0 else _mats["window_dark"], false)

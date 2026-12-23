@@ -1,6 +1,10 @@
 name: Kaggle worker smoke tests
 
 on:
+  push:
+    branches: ["arena/1890d556-game"]
+    paths:
+      - ".github/workflows/kaggle-worker-smoke.yml"
   workflow_dispatch:
     inputs:
       worker:
@@ -17,7 +21,8 @@ permissions:
 
 jobs:
   kaggle-smoke:
-    name: "Kaggle ${{ inputs.worker }} notebook lifecycle"
+    if: github.event_name == 'workflow_dispatch'
+    name: Kaggle worker notebook lifecycle
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -33,8 +38,8 @@ jobs:
       - name: Submit notebook, poll status with a hard bound, download and verify output
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          WORKER: ${{ inputs.worker }}
-          RUN_SLUG: asset-smoke-${{ github.run_id }}-${{ inputs.worker }}
+          WORKER: ${{ github.event.inputs.worker }}
+          RUN_SLUG: asset-smoke-${{ github.run_id }}-${{ github.event.inputs.worker }}
         run: |
           set -euo pipefail
           if [ "$WORKER" = gpu ]; then TEMPLATE=kaggle/workers/gpu-smoke; GPU_FLAG=--gpu; else TEMPLATE=kaggle/workers/cpu-smoke; GPU_FLAG=; fi
@@ -56,7 +61,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: kaggle-${{ inputs.worker }}-smoke-report
+          name: kaggle-${{ github.event.inputs.worker }}-smoke-report
           path: kaggle-smoke-output/worker-summary.json
           if-no-files-found: ignore
           retention-days: 7

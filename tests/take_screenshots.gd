@@ -56,6 +56,23 @@ func _initialize() -> void:
         {"name": "entrance", "pos": Vector3(16.5, 1.7, -8.6), "yaw": PI * 0.5, "pitch": 0.0},
         {"name": "garages", "pos": Vector3(27, 2.2, 3), "yaw": -PI * 0.5, "pitch": -0.12},
         {"name": "sam_closeup", "pos": sam_cam_pos, "yaw": atan2(-to_sam.x, -to_sam.z), "pitch": -0.08},
+        {"name": "entry_hall", "pos": Vector3(5.8, 3.0, -12.8), "yaw": -0.45, "pitch": -0.04},
+        {"name": "kitchen", "pos": Vector3(2.7, 3.0, -16.9), "yaw": 0.75, "pitch": -0.04},
+        {"name": "computer_room", "pos": Vector3(5.4, 3.0, -10.2), "yaw": -1.25, "pitch": -0.06},
+        {"name": "bathroom", "pos": Vector3(-10.4, 3.0, -16.7), "yaw": 0.1, "pitch": -0.03},
+        {"name": "balcony", "pos": Vector3(-9.8, 3.0, -7.9), "yaw": PI, "pitch": -0.06},
+        {"name": "stairwell", "pos": Vector3(14.7, 4.6, -13.2), "yaw": 0.2, "pitch": -0.13},
+        {"name": "grandmothers", "pos": Vector3(12, 1.65, -1.2), "yaw": PI, "pitch": -0.08},
+        {"name": "cat", "pos": Vector3(17.5, 1.2, -8.2), "yaw": PI, "pitch": -0.08},
+        {"name": "drones", "pos": Vector3(12.0, 8.4, -7.0), "yaw": -0.8, "pitch": -0.16},
+        {"name": "inventory", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "phone", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "dialogue", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "chase", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "ending_legalization", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "ending_kcas", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "ending_token", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "ending_escape", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
     ]
     var head: Node3D = player.get("head")
     for view in views:
@@ -65,6 +82,23 @@ func _initialize() -> void:
         player.rotation = Vector3(0, view["yaw"], 0)
         if head != null:
             head.rotation = Vector3(view["pitch"], 0, 0)
+        var gm: Node = instance
+        var hud: HUD = gm.get("hud") as HUD
+        if hud != null:
+            if view["name"] == "inventory":
+                hud.inventory_ui.set_inventory_open(true)
+            elif view["name"] == "phone":
+                hud.phone.set_phone_open(true)
+            elif view["name"] == "dialogue":
+                hud.dialogue.start_dialogue("Бабушка Зина", ["Сынок, у подъезда человек с планшетом ищет оперативку. Не шуми и спрячь её."], ["Спасибо!"])
+        if str(view["name"]).begins_with("ending_"):
+            var ending_screen: EndingScreen = gm.get("ending_screen") as EndingScreen
+            if ending_screen != null:
+                ending_screen.show_ending(str(view["name"]).trim_prefix("ending_"), "Время: 03:42  ·  DDR5 сохранена")
+        if view["name"] == "chase" and gm.get("sam") != null:
+            (gm.get("sam") as SamAltmanAI).state = SamAltmanAI.State.CHASE
+        if view["name"] == "drones":
+            gm.call("_set_hardcore_actors_visible", true)
         for _frame in 3:
             await process_frame
         _capture(str(view["name"]))

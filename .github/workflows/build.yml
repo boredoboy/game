@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: [menu, apartment, yard, roof, entrance, garages, sam_closeup]
+        view: [menu, apartment, entry_hall, kitchen, computer_room, bathroom, balcony, entrance, stairwell, yard, garages, roof, sam_closeup, grandmothers, cat, drones, inventory, phone, dialogue, chase, ending_legalization, ending_training, ending_kcas, ending_token]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -84,7 +84,7 @@ jobs:
           mkdir -p shots
           if [ "$VIEW" = menu ]; then SCENE=res://scenes/main/main_menu.tscn; else SCENE=res://scenes/main/game.tscn; fi
           xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
-            --rendering-driver opengl3 --resolution 320x180 \
+            --rendering-driver opengl3 --resolution 960x540 \
             --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW"
           test -n "$(find shots -name '*.jpg' -print -quit)"
           python3 tests/encode_shots.py > shots-annotations.txt

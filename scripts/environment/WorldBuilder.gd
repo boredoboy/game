@@ -588,7 +588,7 @@ func _build_district_garage(center: Vector3) -> void:
     hide.spot_title = "Спрятаться в салоне старых «Жигулей»"
     hide.prompt_title = hide.spot_title
     hide.prompt_hint = "E — нырнуть за руль; камера окажется внутри салона"
-    hide.hide_camera_pos = car_pos + Vector3(-0.34, 0.0, 0.25)
+    hide.hide_camera_pos = car_pos + Vector3(-0.34, 0.0, -0.45)
     hide.hide_yaw_degrees = 180.0
     hide.hide_pitch_degrees = -4.0
     hide.exit_pos = car_pos + Vector3(-1.75, 0.0, 0.2)
@@ -602,7 +602,8 @@ func _build_district_garage(center: Vector3) -> void:
     _visual_root.add_child(hide)
     markers["garage_car_hide_spot"] = hide
     markers["garage_car_pos"] = car_pos
-    _omni(center + Vector3(0, 2.45, 0), Color(1.0, 0.68, 0.38), 0.9, 9.0, true)
+    _omni(center + Vector3(0, 2.45, 0), Color(1.0, 0.72, 0.48), 2.0, 12.0, false)
+    _omni(center + Vector3(-3.2, 2.1, 2.2), Color(0.7, 0.8, 1.0), 1.0, 9.0, false)
     _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_garage", "Выйти из гаража", "E — вернуться во двор")
 
 

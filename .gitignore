@@ -2,3 +2,6 @@ node_modules/
 build/
 dist/
 *.tmp
+
+__pycache__/
+*.py[cod]

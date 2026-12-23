@@ -101,8 +101,17 @@ jobs:
               exit "$GODOT_CODE"
             fi
           fi
-          test -n "$(find shots -name '*.jpg' -print -quit)"
-          python3 tests/encode_shots.py > shots-annotations.txt
+          if ! find shots -name '*.jpg' -print -quit | grep -q .; then
+            ls -lah shots || true
+            while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done < screenshot.log
+            echo "::error::No JPEG output for $VIEW"
+            exit 1
+          fi
+          if ! python3 tests/encode_shots.py > shots-annotations.txt 2> encode.log; then
+            cat encode.log
+            while IFS= read -r line; do echo "::error::Preview encoder[$VIEW]: $line"; done < encode.log
+            exit 1
+          fi
           cat shots-annotations.txt
 
       - name: Сохранить диагностический лог даже при сбое

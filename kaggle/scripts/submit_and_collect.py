@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Bounded Kaggle Kernel batch controller. Kaggle execution itself is always finite.
+
+The API token is only inherited by Kaggle CLI subprocesses; never print or persist it.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+
+def run_cli(args: list[str], *, capture: bool = True) -> subprocess.CompletedProcess[str]:
+    try:
+        result = subprocess.run(
+            ["kaggle", *args],
+            check=False,
+            text=True,
+            capture_output=capture,
+            timeout=180,
+            env=os.environ.copy(),
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Kaggle CLI request timed out ({args[0]}).") from exc
+    if result.returncode:
+        # Do not expose raw stderr: some Kaggle CLI versions echo credential prefixes.
+        raise RuntimeError(f"Kaggle CLI request failed ({args[0]}, exit={result.returncode}); stderr suppressed.")
+    return result
+
+
+def discover_owner() -> str:
+    response = run_cli(["kernels", "list", "--mine", "--page-size", "1", "--csv"])
+    rows = list(csv.DictReader(response.stdout.splitlines()))
+    if not rows:
+        raise RuntimeError(
+            "Authenticated, but Kaggle returned no owned kernels. A Kaggle username/owner slug is required to submit a notebook."
+        )
+    ref = str(rows[0].get("ref", ""))
+    owner = ref.split("/", 1)[0] if "/" in ref else ""
+    if not owner or not re.fullmatch(r"[A-Za-z0-9_-]+", owner):
+        raise RuntimeError("Could not derive the Kaggle account slug from the authenticated owned-kernel list.")
+    return owner
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--template", required=True, type=Path)
+    parser.add_argument("--slug", required=True)
+    parser.add_argument("--gpu", action="store_true")
+    parser.add_argument("--timeout-minutes", type=int, default=20)
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+
+    if not os.environ.get("KAGGLE_API_TOKEN"):
+        raise RuntimeError("KAGGLE_API_TOKEN is unavailable in this workflow context.")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,49}", args.slug):
+        raise RuntimeError("Invalid notebook slug.")
+    owner = discover_owner()
+    ref = f"{owner}/{args.slug}"
+    print(f"Authenticated Kaggle owner discovered; submitting {ref} (GPU={args.gpu}).")
+
+    with tempfile.TemporaryDirectory(prefix="altman-kaggle-") as temp:
+        work = Path(temp) / "kernel"
+        shutil.copytree(args.template, work)
+        metadata_path = work / "kernel-metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata["id"] = ref
+        metadata["title"] = f"ALTMAN_32GB worker smoke {args.slug}"
+        metadata["enable_gpu"] = bool(args.gpu)
+        metadata["enable_tpu"] = False
+        metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+        result = run_cli(["kernels", "push", "--path", str(work)])
+        # Kaggle prints the submitted version URL; it does not contain credentials.
+        for line in result.stdout.splitlines():
+            if "successfully pushed" in line.lower() or "please check progress at" in line.lower():
+                print(line[:500])
+
+    # Poll externally in GitHub Actions with a hard time bound. The Kaggle notebook
+    # contains no waits and exits immediately after producing its manifest.
+    deadline = time.monotonic() + max(2, args.timeout_minutes) * 60
+    status = "unknown"
+    while time.monotonic() < deadline:
+        response = run_cli(["kernels", "status", ref])
+        match = re.search(r'has status\s+["\']([^"\']+)', response.stdout, re.IGNORECASE)
+        status = match.group(1).strip().lower() if match else response.stdout.strip().lower()[-80:]
+        print(f"KAGGLE_KERNEL_STATUS={status}")
+        if status in {"complete", "completed", "success", "succeeded"}:
+            break
+        if status in {"error", "failed", "cancelled", "canceled"}:
+            raise RuntimeError(f"Kaggle kernel ended with status={status}.")
+        time.sleep(30)
+    else:
+        raise RuntimeError(f"Kaggle kernel exceeded bounded wait ({args.timeout_minutes} minutes); last status={status}.")
+
+    args.output.mkdir(parents=True, exist_ok=True)
+    run_cli(["kernels", "output", ref, "--path", str(args.output)])
+    result_file = args.output / "asset_factory_smoke.json"
+    if not result_file.is_file():
+        found = sorted(str(p.name) for p in args.output.rglob("*") if p.is_file())
+        raise RuntimeError(f"Expected smoke manifest missing. Downloaded files: {found[:20]}")
+    result_data = json.loads(result_file.read_text(encoding="utf-8"))
+    expected_worker = "gpu-smoke" if args.gpu else "cpu-smoke"
+    if result_data.get("worker") != expected_worker:
+        raise RuntimeError("Smoke output worker marker does not match the requested worker.")
+    if not result_data.get("logical_cpu_count"):
+        raise RuntimeError("Smoke output is missing runtime CPU inventory.")
+    summary = {
+        "kernel_ref": ref,
+        "status": status,
+        "worker": expected_worker,
+        "gpu_visible": bool(result_data.get("gpu_visible", False)),
+        "hardware": result_data,
+    }
+    summary_path = args.output / "worker-summary.json"
+    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    print("KAGGLE_OUTPUT_VERIFIED=OK")
+    print(json.dumps(summary, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except Exception as exc:
+        # exception text is authored here and deliberately excludes raw Kaggle stderr.
+        print(f"ASSET_WORKER_ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1)

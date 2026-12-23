@@ -1,0 +1,62 @@
+name: Kaggle worker smoke tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      worker:
+        description: "Run one bounded smoke notebook to verify push/status/output"
+        required: true
+        default: cpu
+        type: choice
+        options:
+          - cpu
+          - gpu
+
+permissions:
+  contents: read
+
+jobs:
+  kaggle-smoke:
+    name: "Kaggle ${{ inputs.worker }} notebook lifecycle"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python and Kaggle CLI
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --disable-pip-version-check --quiet kaggle==2.2.6
+
+      - name: Submit notebook, poll status with a hard bound, download and verify output
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          WORKER: ${{ inputs.worker }}
+          RUN_SLUG: asset-smoke-${{ github.run_id }}-${{ inputs.worker }}
+        run: |
+          set -euo pipefail
+          if [ "$WORKER" = gpu ]; then TEMPLATE=kaggle/workers/gpu-smoke; GPU_FLAG=--gpu; else TEMPLATE=kaggle/workers/cpu-smoke; GPU_FLAG=; fi
+          python kaggle/scripts/submit_and_collect.py \
+            --template "$TEMPLATE" \
+            --slug "$RUN_SLUG" \
+            $GPU_FLAG \
+            --timeout-minutes 20 \
+            --output kaggle-smoke-output
+          cat kaggle-smoke-output/worker-summary.json
+          {
+            echo "## Kaggle $WORKER worker smoke test"
+            echo '```json'
+            cat kaggle-smoke-output/worker-summary.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preserve small validated smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-${{ inputs.worker }}-smoke-report
+          path: kaggle-smoke-output/worker-summary.json
+          if-no-files-found: ignore
+          retention-days: 7

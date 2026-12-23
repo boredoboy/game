@@ -44,7 +44,7 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           WORKER: ${{ github.event.inputs.worker }}
           RUN_SLUG: asset-smoke-${{ github.run_id }}-${{ github.event.inputs.worker }}
-          KERNEL_REF: ${{ github.event.inputs.kernel_ref }}
+          KERNEL_REF: ${{ github.event.inputs.existing_ref }}
         run: |
           set -euo pipefail
           if [ "$WORKER" = gpu ]; then TEMPLATE=kaggle/workers/gpu-smoke; GPU_FLAG=--gpu; else TEMPLATE=kaggle/workers/cpu-smoke; GPU_FLAG=; fi

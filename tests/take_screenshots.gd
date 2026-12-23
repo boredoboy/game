@@ -111,8 +111,14 @@ func _capture(suffix: String) -> void:
         DirAccess.make_dir_absolute(dir)
     var image := root.get_texture().get_image()
     var path := dir.path_join("%s_%s.jpg" % [prefix, suffix])
-    var err := image.save_jpg(path, 0.62)
+    var err := image.save_jpg(path, 0.68)
     if err != OK:
         printerr("Screenshot failed: ", path, " error=", err)
         return
+    var preview := image.duplicate()
+    preview.resize(480, 270, Image.INTERPOLATE_LANCZOS)
+    var preview_path := dir.path_join("%s_%s_preview.jpg" % [prefix, suffix])
+    var preview_err := preview.save_jpg(preview_path, 0.4)
+    if preview_err != OK:
+        printerr("Preview screenshot failed: ", preview_path, " error=", preview_err)
     print("SCREENSHOT_SAVED: ", path, " ", image.get_width(), "x", image.get_height())

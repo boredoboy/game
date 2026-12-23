@@ -119,7 +119,10 @@ def main() -> int:
             status = normalized_status
             break
         if normalized_status in {"error", "failed", "cancelled", "canceled"}:
-            raise RuntimeError(f"Kaggle kernel ended with status={normalized_status}.")
+            # Notebook logs contain only the worker output; include a short tail for actionable diagnosis.
+            logs = run_cli(["kernels", "logs", ref])
+            safe_tail = " | ".join(line.strip() for line in logs.stdout.splitlines() if line.strip())[-900:]
+            raise RuntimeError(f"Kaggle kernel ended with status={normalized_status}; worker log tail: {safe_tail or 'empty'}")
         time.sleep(30)
     else:
         raise RuntimeError(f"Kaggle kernel exceeded bounded wait ({args.timeout_minutes} minutes); last status={status}.")

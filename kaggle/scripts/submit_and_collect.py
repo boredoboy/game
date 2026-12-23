@@ -136,6 +136,11 @@ def main() -> int:
         raise RuntimeError("Smoke output worker marker does not match the requested worker.")
     if not result_data.get("logical_cpu_count"):
         raise RuntimeError("Smoke output is missing runtime CPU inventory.")
+    if expected_worker == "cpu-smoke" and result_data.get("asset_factory"):
+        model_path = args.output / "refrigerator.glb"
+        if not model_path.is_file() or model_path.stat().st_size < 1024:
+            raise RuntimeError("Asset worker manifest exists but the GLB is missing or implausibly small.")
+        result_data["glb_bytes"] = model_path.stat().st_size
     summary = {
         "kernel_ref": ref,
         "status": status,

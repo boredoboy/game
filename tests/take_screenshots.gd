@@ -40,6 +40,10 @@ func _initialize() -> void:
     for node in sam_nodes:
         node.set_physics_process(false)
         node.set_process(false)
+    for group_name in ["babushkas", "cat", "drones", "engineers"]:
+        for actor in get_nodes_in_group(group_name):
+            actor.set_physics_process(false)
+            actor.set_process(false)
     var world_builder: Node = instance.get("world_builder")
     var spawn_pos := Vector3.ZERO
     if world_builder != null and world_builder.has_method("get_marker"):
@@ -90,9 +94,11 @@ func _initialize() -> void:
         elif view["name"] == "drones":
             gm.call("_set_hardcore_actors_visible", true)
             target_node = get_first_node_in_group("drones") as Node3D
+        elif view["name"] == "sam_closeup":
+            target_node = get_first_node_in_group("sam") as Node3D
         if target_node != null:
-            shot_pos = target_node.global_position + Vector3(1.0, 1.0, 2.4)
-            var target_delta: Vector3 = target_node.global_position + Vector3(0, 0.8, 0) - shot_pos
+            shot_pos = target_node.global_position + Vector3(0.8, 1.25, 2.8)
+            var target_delta: Vector3 = target_node.global_position + Vector3(0, 1.0, 0) - shot_pos
             shot_yaw = atan2(-target_delta.x, -target_delta.z)
             shot_pitch = -0.06
         player.global_position = shot_pos
@@ -113,10 +119,9 @@ func _initialize() -> void:
                 hud.dialogue.start_dialogue("Бабушка Зина", ["Сынок, у подъезда человек с планшетом ищет оперативку. Не шуми и спрячь её."], ["Спасибо!"])
         if str(view["name"]).begins_with("ending_"):
             var ending_id: String = str(view["name"]).trim_prefix("ending_")
-            # Use the real gameplay route; each ending has a deliberate lead-in delay.
-            gm.call("_trigger_ending", ending_id)
-            for _ending_frame in 110:
-                await process_frame
+            # Render the same built-in final card on its production CanvasLayer.
+            var final_card: EndingScreen = gm.get("ending_screen") as EndingScreen
+            final_card.show_ending(ending_id, "Время: 03:42 · Предметов: 12 · DDR5 сохранена")
         if view["name"] == "chase" and gm.get("sam") != null:
             (gm.get("sam") as SamAltmanAI).state = SamAltmanAI.State.CHASE
         for _frame in 3:

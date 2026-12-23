@@ -1,20 +1,24 @@
-"""Кодирует скриншоты из shots/*.jpg в base64 и печатает их как ::warning-аннотации
-(которые можно прочитать через GitHub API без доступа к artifact-хранилищу).
-Формат строки: ::warning::SHOT <имя> part <i>/<n>: <кусок base64>
-"""
+"""Scale and annotate compact JPEG previews; full-resolution shots are stored as artifacts."""
 import base64
 import glob
+import io
 import os
-import sys
 
-CHUNK = 2500
+from PIL import Image
+
+CHUNK = 1800
+MAX_EDGE = 480
 
 for path in sorted(glob.glob("shots/*.jpg")):
     name = os.path.basename(path)
-    data = open(path, "rb").read()
+    with Image.open(path) as source:
+        source.thumbnail((MAX_EDGE, MAX_EDGE), Image.Resampling.LANCZOS)
+        preview = io.BytesIO()
+        source.convert("RGB").save(preview, format="JPEG", quality=48, optimize=True)
+        data = preview.getvalue()
     encoded = base64.b64encode(data).decode("ascii")
     chunks = [encoded[i:i + CHUNK] for i in range(0, len(encoded), CHUNK)]
-    print(f"::warning::SHOTMETA {name} bytes={len(data)} parts={len(chunks)}")
+    print(f"::warning::SHOTMETA {name} bytes={len(data)} parts={len(chunks)} preview=480px; full resolution is in the screenshots artifact")
     for idx, piece in enumerate(chunks):
         print(f"::warning::SHOT {name} part {idx + 1}/{len(chunks)}: {piece}")
-print("Аннотации скриншотов готовы.")
+print("Screenshot previews encoded.")

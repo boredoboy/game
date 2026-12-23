@@ -102,6 +102,7 @@ jobs:
             fi
           fi
           test -n "$(find shots -name '*.jpg' -print -quit)"
+          python3 -m pip install --quiet Pillow
           python3 tests/encode_shots.py > shots-annotations.txt
           cat shots-annotations.txt
 

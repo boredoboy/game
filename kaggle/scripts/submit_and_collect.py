@@ -149,6 +149,10 @@ def main() -> int:
         if not model_path.is_file() or model_path.stat().st_size < 1024:
             raise RuntimeError("Asset worker manifest exists but the GLB is missing or implausibly small.")
         result_data["glb_bytes"] = model_path.stat().st_size
+        preview_path = args.output / "refrigerator_preview.png"
+        if not preview_path.is_file() or preview_path.stat().st_size < 3000:
+            raise RuntimeError("Asset worker manifest exists but the CPU-rendered preview is missing or implausibly small.")
+        result_data["render_bytes"] = preview_path.stat().st_size
     summary = {
         "kernel_ref": ref,
         "status": status,

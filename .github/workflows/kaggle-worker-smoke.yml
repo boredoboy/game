@@ -71,9 +71,10 @@ jobs:
           set -euo pipefail
           mkdir -p models/apartment
           cp kaggle-smoke-output/refrigerator.glb models/apartment/refrigerator.glb
+          cp kaggle-smoke-output/refrigerator_preview.png models/apartment/refrigerator_preview.png
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add models/apartment/refrigerator.glb
+          git add models/apartment/refrigerator.glb models/apartment/refrigerator_preview.png
           if ! git diff --cached --quiet; then
             git commit -m "Add Kaggle-generated apartment refrigerator model"
             git push origin "HEAD:${GITHUB_REF_NAME}"
@@ -87,5 +88,6 @@ jobs:
           path: |
             kaggle-smoke-output/worker-summary.json
             kaggle-smoke-output/refrigerator.glb
+            kaggle-smoke-output/refrigerator_preview.png
           if-no-files-found: ignore
           retention-days: 7

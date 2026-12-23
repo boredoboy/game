@@ -32,7 +32,8 @@ def run_cli(args: list[str], *, capture: bool = True) -> subprocess.CompletedPro
         raise RuntimeError(f"Kaggle CLI request timed out ({args[0]}).") from exc
     if result.returncode:
         # Do not expose raw stderr: some Kaggle CLI versions echo credential prefixes.
-        raise RuntimeError(f"Kaggle CLI request failed ({args[0]}, exit={result.returncode}); stderr suppressed.")
+        safe_operation = " ".join(args[:2])
+        raise RuntimeError(f"Kaggle CLI request failed ({safe_operation}, exit={result.returncode}); stderr suppressed.")
     return result
 
 

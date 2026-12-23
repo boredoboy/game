@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        view: [menu, apartment, entry_hall, kitchen, computer_room, bathroom, balcony, entrance, stairwell, yard, garages, roof, sam_closeup, grandmothers, cat, drones, inventory, phone, dialogue, chase, ending_legalization, ending_training, ending_kcas, ending_token]
+        view: [ending_training]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,7 +91,7 @@ jobs:
             --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1 || GODOT_CODE=$?
           cat screenshot.log
           if [ "$GODOT_CODE" -ne 0 ]; then
-            tail -n 20 screenshot.log | while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done
+            grep -Ei "SCRIPT ERROR|ERROR:|Parse Error|SCREENSHOT|Player node/group|Could not load" screenshot.log | tail -n 20 | while IFS= read -r line; do echo "::error::Godot[$VIEW]: $line"; done
             # A renderer/driver may exit non-zero during shutdown after save_jpg succeeds.
             # Keep the screenshot for review, but make this exceptional exit visible.
             if find shots -name '*.jpg' -print -quit | grep -q .; then

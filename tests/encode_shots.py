@@ -5,7 +5,7 @@ import os
 
 CHUNK = 1800
 
-for path in sorted(glob.glob("shots/*_preview.jpg")):
+for path in sorted(glob.glob("shots/*.jpg")): 
     name = os.path.basename(path)
     with open(path, "rb") as stream:
         encoded = base64.b64encode(stream.read()).decode("ascii")

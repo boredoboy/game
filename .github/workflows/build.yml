@@ -87,7 +87,7 @@ jobs:
           # Retain full diagnostic output and retry once for transient Mesa/Xvfb failures.
           GODOT_CODE=0
           xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
-            --rendering-driver opengl3 --resolution 960x540 \
+            --rendering-driver opengl3 --resolution 480x270 \
             --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1 || GODOT_CODE=$?
           cat screenshot.log
           if [ "$GODOT_CODE" -ne 0 ]; then

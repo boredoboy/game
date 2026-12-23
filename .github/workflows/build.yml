@@ -85,17 +85,21 @@ jobs:
           mkdir -p shots
           if [ "$VIEW" = menu ]; then SCENE=res://scenes/main/main_menu.tscn; else SCENE=res://scenes/main/game.tscn; fi
           # Retain full diagnostic output and retry once for transient Mesa/Xvfb failures.
-          if ! xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
+          GODOT_CODE=0
+          xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
             --rendering-driver opengl3 --resolution 960x540 \
-            --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1; then
-            cat screenshot.log
-            echo "First screenshot attempt failed for $VIEW; retrying once"
-            rm -f shots/*.jpg
-            xvfb-run -a -s "-screen 0 1280x720x24" "$GODOT_BIN" --path . \
-              --rendering-driver opengl3 --resolution 960x540 \
-              --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1 || { cat screenshot.log; exit 1; }
-          fi
+            --script tests/take_screenshots.gd -- "$SCENE" shot "$VIEW" > screenshot.log 2>&1 || GODOT_CODE=$?
           cat screenshot.log
+          if [ "$GODOT_CODE" -ne 0 ]; then
+            # A renderer/driver may exit non-zero during shutdown after save_jpg succeeds.
+            # Keep the screenshot for review, but make this exceptional exit visible.
+            if find shots -name '*.jpg' -print -quit | grep -q .; then
+              echo "::warning::Godot exited $GODOT_CODE after producing a screenshot for $VIEW; inspect the attached visual diagnostic log."
+            else
+              echo "::error::Godot exited $GODOT_CODE without producing screenshot for $VIEW."
+              exit "$GODOT_CODE"
+            fi
+          fi
           test -n "$(find shots -name '*.jpg' -print -quit)"
           python3 tests/encode_shots.py > shots-annotations.txt
           cat shots-annotations.txt

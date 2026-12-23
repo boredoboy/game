@@ -147,6 +147,15 @@ def main() -> int:
     summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("KAGGLE_OUTPUT_VERIFIED=OK")
     print(json.dumps(summary, indent=2))
+    gpu_names = ",".join(result_data.get("gpu_devices", [])) or "none"
+    print("::notice::KAGGLE_RESULT=verified; worker=%s; logical_cpus=%s; gpu_visible=%s; gpu_devices=%s; duration_s=%s; ref=%s" % (
+        expected_worker,
+        result_data.get("logical_cpu_count", "unknown"),
+        bool(result_data.get("gpu_visible", False)),
+        gpu_names,
+        result_data.get("duration_seconds", "unknown"),
+        ref,
+    ))
     return 0
 
 

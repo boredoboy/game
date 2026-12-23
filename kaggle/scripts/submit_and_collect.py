@@ -20,13 +20,16 @@ from pathlib import Path
 
 def run_cli(args: list[str], *, capture: bool = True) -> subprocess.CompletedProcess[str]:
     try:
+        child_env = os.environ.copy()
+        if len(args) >= 2 and args[1] == "push":
+            child_env["VERBOSE"] = "true" # temporary API detail for 400 debugging; redacted below
         result = subprocess.run(
             ["kaggle", *args],
             check=False,
             text=True,
             capture_output=capture,
             timeout=180,
-            env=os.environ.copy(),
+            env=child_env,
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"Kaggle CLI request timed out ({args[0]}).") from exc

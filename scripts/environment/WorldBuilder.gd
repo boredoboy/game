@@ -541,8 +541,8 @@ func _build_district_shop(center: Vector3) -> void:
         for shelf in range(4):
             _box(Vector3(0.5, 0.07, 4.6), center + Vector3(-2.75, 0.35 + float(shelf) * 0.42, z), _mats["plastic_white"], false)
             for item in range(6):
-                var color := [Color(0.72, 0.14, 0.1), Color(0.85, 0.69, 0.18), Color(0.16, 0.38, 0.21), Color(0.32, 0.45, 0.72)][(item + shelf + row) % 4]
-                _box(Vector3(0.22, 0.24, 0.25), center + Vector3(-2.75, 0.53 + float(shelf) * 0.42, z - 1.8 + float(item) * 0.7), _mat(color, 0.65), false)
+                var item_color: Color = [Color(0.72, 0.14, 0.1), Color(0.85, 0.69, 0.18), Color(0.16, 0.38, 0.21), Color(0.32, 0.45, 0.72)][(item + shelf + row) % 4]
+                _box(Vector3(0.22, 0.24, 0.25), center + Vector3(-2.75, 0.53 + float(shelf) * 0.42, z - 1.8 + float(item) * 0.7), _mat(item_color, 0.65), false)
     _box(Vector3(2.4, 1.05, 0.8), center + Vector3(2.6, 0.55, 2.3), _mats["wood_dark"], false)
     _box(Vector3(1.7, 0.16, 0.65), center + Vector3(2.6, 1.13, 2.3), _mats["plastic_white"], false)
     _box(Vector3(0.8, 1.6, 0.6), center + Vector3(3.7, 0.8, -2.5), _mats["window_dark"], false)

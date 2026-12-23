@@ -42,6 +42,17 @@ func _process(_delta: float) -> bool:
     _check(get_first_node_in_group("sam") != null, "Сэм появился в игровой сцене")
     _check(get_first_node_in_group("navigation") != null, "граф навигации построен")
     if _game_instance != null:
+        var built_world := _game_instance.get("world_builder") as WorldBuilder
+        _check(built_world != null, "WorldBuilder доступен тестам после полной сборки")
+        if built_world != null:
+            for district_marker in ["district_flat_1_inside", "district_flat_2_inside", "district_flat_3_inside", "district_tower_0_1_inside", "district_tower_0_2_inside", "district_tower_0_3_inside", "district_tower_1_1_inside", "district_tower_1_2_inside", "district_tower_2_1_inside", "district_tower_2_2_inside", "district_shop_inside", "district_garage_inside"]:
+                _check(built_world.markers.has(district_marker), "новый городской интерьер имеет точку входа: %s" % district_marker)
+            _check(built_world.nav.points.has(156), "граф навигации продолжается до новых гаражей")
+            var car_hide := built_world.markers.get("garage_car_hide_spot", null) as HideSpot
+            _check(car_hide != null and car_hide.spot_id == "garage_car", "в гараже создано укрытие для салона автомобиля")
+            if car_hide != null:
+                _check(car_hide.hide_camera_pos.distance_to(car_hide.exit_pos) > 1.0, "укрытие в машине имеет разные точки посадки и выхода")
+    if _game_instance != null:
         var final_card: EndingScreen = _game_instance.get("ending_screen") as EndingScreen
         _check(final_card != null, "production EndingScreen создан на отдельном CanvasLayer")
         if final_card != null:

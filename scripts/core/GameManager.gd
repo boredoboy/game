@@ -1291,6 +1291,19 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
         _enter_hide(interactable as HideSpot)
         return
     var iid := interactable.interaction_id
+    if iid.begins_with("district_enter_"):
+        var enter_area_id := iid.trim_prefix("district_enter_")
+        _district_transition("district_%s_inside" % enter_area_id)
+        return
+    if iid.begins_with("district_exit_"):
+        var exit_area_id := iid.trim_prefix("district_exit_")
+        _district_transition("district_%s_outside" % exit_area_id)
+        return
+    if iid == "district_shop_register":
+        var register_pos := world_builder.get_marker("district_shop_inside", player.global_position)
+        AudioManager.play_sfx_3d("cash", register_pos, -12.0, 8.0)
+        hud.show_toast("Пятёрочка у дома: кассир шепчет — «после полуночи только наличные». На полках консервы, чай и батарейки.", 5.0, Color(1.0, 0.83, 0.55))
+        return
     if iid.begins_with("door:"):
         _interact_door(iid.substr(5))
         return
@@ -1363,6 +1376,14 @@ func _on_interactable_triggered(interactable: InteractableObject) -> void:
         _:
             if interactable.get_prompt_title() != "":
                 hud.show_toast(interactable.get_prompt_title(), 3.5, Color(0.85, 0.9, 0.95))
+
+
+func _district_transition(marker_name: String) -> void:
+    var destination: Vector3 = world_builder.get_marker(marker_name, player.global_position)
+    var exit_yaw := float(world_builder.markers.get("%s_yaw" % marker_name, 180.0 if marker_name.ends_with("_outside") else 0.0))
+    player.exit_hide(destination, exit_yaw)
+    hud.set_hidden_ui(false)
+    hud.show_toast("%s" % ("Вы вышли на улицу." if marker_name.ends_with("_outside") else "Вы вошли внутрь."), 2.2, Color(0.75, 0.9, 1.0))
 
 
 func _find_pickup_ancestor(node: Node) -> ItemPickup:
@@ -1496,25 +1517,25 @@ func _on_door_locked_attempt(door: Door) -> void:
 
 
 func _active_hide_spot() -> HideSpot:
-    if world_builder == null:
+    if world_builder == null or player == null:
         return null
-    var wardrobe := world_builder.markers.get("wardrobe_hide_spot", null) as HideSpot
-    var sofa := world_builder.markers.get("sofa_hide_spot", null) as HideSpot
-    if wardrobe != null and player.global_position.distance_to(wardrobe.hide_camera_pos) < 1.6:
-        return wardrobe
-    if sofa != null and player.global_position.distance_to(sofa.hide_camera_pos) < 1.6:
-        return sofa
-    return null
+    var nearest: HideSpot = null
+    var best_distance := 1.8
+    for node in get_tree().get_nodes_in_group("interactables"):
+        if node is HideSpot:
+            var candidate := node as HideSpot
+            var distance := player.global_position.distance_to(candidate.hide_camera_pos)
+            if distance < best_distance:
+                nearest = candidate
+                best_distance = distance
+    return nearest
 
 
 func _get_hide_spot_positions() -> Array:
     var out: Array = []
-    var wardrobe := world_builder.markers.get("wardrobe_hide_spot", null) as HideSpot
-    var sofa := world_builder.markers.get("sofa_hide_spot", null) as HideSpot
-    if wardrobe != null:
-        out.append(wardrobe.hide_camera_pos)
-    if sofa != null:
-        out.append(sofa.hide_camera_pos)
+    for node in get_tree().get_nodes_in_group("interactables"):
+        if node is HideSpot:
+            out.append((node as HideSpot).hide_camera_pos)
     return out
 
 

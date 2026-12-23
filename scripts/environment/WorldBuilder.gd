@@ -56,6 +56,7 @@ func _build_all_once() -> void:
 
     _build_sky_and_lights()
     _build_ground_and_yard()
+    _build_extended_district()
     _build_main_building()
     _build_stairs_and_lift()
     _build_apartment()
@@ -395,13 +396,221 @@ func _park_car(pos: Vector3, yaw_deg: float, color: Color, zhiguli: bool) -> voi
     _collider_box(Vector3(1.85, 1.45, 4.1), pos + Vector3(0, 0.72, 0), Vector3(0, yaw_deg, 0))
 
 
+# ---------------------------------------------------------------- новый городской квартал
+func _build_extended_district() -> void:
+    # Улица физически соединена с двором через восточный проём в живой изгороди.
+    _box(Vector3(25, 0.08, 5.2), Vector3(55.0, 0.04, 7.5), _mats["asphalt"], false)
+    _box(Vector3(25, 0.12, 1.8), Vector3(55.0, 0.06, 3.95), _mats["concrete_stair"], true)
+    _box(Vector3(25, 0.12, 1.8), Vector3(55.0, 0.06, 11.05), _mats["concrete_stair"], true)
+    for i in range(8):
+        _box(Vector3(1.2, 0.025, 0.12), Vector3(44.5 + float(i) * 3.0, 0.10, 7.5), _mats["plastic_white"], false, Vector3.ZERO, false)
+
+    # Трёхквартирный дом: разные подъездные двери ведут в отдельные меблированные планировки.
+    var apt_centers := [52.0, 58.0, 64.0]
+    _box(Vector3(18.0, 0.45, 9.0), Vector3(58.0, 0.23, -5.0), _mats["panel_band"])
+    _box(Vector3(18.0, 5.8, 0.22), Vector3(58.0, 3.35, -0.45), _mats["panel_ext"], true)
+    _box(Vector3(0.22, 5.8, 8.8), Vector3(49.0, 3.35, -5.0), _mats["panel_ext"], true)
+    _box(Vector3(0.22, 5.8, 8.8), Vector3(67.0, 3.35, -5.0), _mats["panel_ext"], true)
+    _box(Vector3(18.0, 0.24, 9.0), Vector3(58.0, 6.12, -5.0), _mats["roof_dark"], false)
+    for i in range(3):
+        var ax: float = apt_centers[i]
+        var frame := _mat(Color(0.68, 0.56, 0.38) if i == 0 else (Color(0.37, 0.48, 0.56) if i == 1 else Color(0.55, 0.42, 0.38)), 0.72)
+        _box(Vector3(1.35, 2.25, 0.08), Vector3(ax, 1.12, -0.29), frame, false)
+        _box(Vector3(0.08, 1.75, 0.04), Vector3(ax + 0.45, 1.0, -0.22), _mats["metal_grey"], false)
+        for floor_y in [3.15, 4.65]:
+            _box(Vector3(2.0, 1.1, 0.07), Vector3(ax, floor_y, -0.28), _mats["window_lit_warm"] if (i + int(floor_y)) % 2 == 0 else _mats["window_dark"], false)
+            _box(Vector3(2.18, 0.07, 0.14), Vector3(ax, floor_y - 0.6, -0.18), _mats["metal_grey"], false)
+        var entry_id := "district_enter_flat_%d" % (i + 1)
+        _interact(_visual_root, Vector3(ax, 1.0, 0.55), Vector3(1.55, 2.2, 1.4), entry_id, "Подъезд №%d — войти" % (i + 1), "E — зайти в квартиру")
+        var room_center := Vector3(79.0 + float(i) * 13.0, 0.0, -7.0)
+        markers["district_flat_%d_inside" % (i + 1)] = room_center + Vector3(0, 0.1, 2.1)
+        markers["district_flat_%d_outside" % (i + 1)] = Vector3(ax, 0.1, 1.4)
+        _build_district_flat(room_center, i, "flat_%d" % (i + 1))
+
+    # Магазин у перекрёстка: вывеска, витрина, вход и интерьер с рядами товара.
+    _box(Vector3(13.0, 0.4, 8.0), Vector3(58.0, 0.2, 15.2), _mats["panel_band"])
+    _box(Vector3(13.0, 4.6, 0.22), Vector3(58.0, 2.7, 11.25), _mats["panel_ext"], true)
+    _box(Vector3(0.22, 4.6, 8.0), Vector3(51.5, 2.7, 15.2), _mats["panel_ext"], true)
+    _box(Vector3(0.22, 4.6, 8.0), Vector3(64.5, 2.7, 15.2), _mats["panel_ext"], true)
+    _box(Vector3(10.0, 0.95, 0.12), Vector3(58.0, 4.65, 11.1), _mat(Color(0.82, 0.12, 0.13), 0.7), false)
+    var shop_sign := Label3D.new()
+    shop_sign.text = "ПЯТЁРОЧКА"
+    shop_sign.font_size = 58
+    shop_sign.pixel_size = 0.012
+    shop_sign.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    shop_sign.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    shop_sign.modulate = Color(1.0, 0.96, 0.9)
+    shop_sign.outline_size = 5
+    shop_sign.outline_modulate = Color(0.22, 0.04, 0.04)
+    shop_sign.position = Vector3(58.0, 4.65, 11.015)
+    _visual_root.add_child(shop_sign)
+    for k in range(5):
+        _box(Vector3(0.12, 0.7, 0.03), Vector3(54.0 + float(k) * 2.0, 4.65, 11.02), _mats["plastic_white"], false)
+    _box(Vector3(4.0, 1.3, 0.05), Vector3(53.5, 2.25, 11.05), _mats["window_lit_warm"], false)
+    _box(Vector3(4.0, 1.3, 0.05), Vector3(62.5, 2.25, 11.05), _mats["window_lit_warm"], false)
+    _interact(_visual_root, Vector3(58.0, 1.0, 10.55), Vector3(1.8, 2.2, 1.4), "district_enter_shop", "Магазин «Пятёрочка у дома»", "E — зайти в магазин")
+    markers["district_shop_inside"] = Vector3(78.0, 0.1, 8.0)
+    markers["district_shop_outside"] = Vector3(58.0, 0.1, 9.3)
+    markers["district_shop_outside_yaw"] = 0.0
+    _build_district_shop(Vector3(78.0, 0.0, 8.0))
+
+    # Гаражный кооператив и доступная машина с интерактивным укрытием в салоне.
+    _box(Vector3(13.0, 0.35, 8.0), Vector3(58.0, 0.18, 27.0), _mats["panel_band"])
+    _box(Vector3(13.0, 3.7, 0.22), Vector3(58.0, 2.25, 23.0), _mats["panel_ext"], true)
+    _box(Vector3(0.22, 3.7, 8.0), Vector3(51.5, 2.25, 27.0), _mats["panel_ext"], true)
+    _box(Vector3(0.22, 3.7, 8.0), Vector3(64.5, 2.25, 27.0), _mats["panel_ext"], true)
+    for bay in range(2):
+        var bx := 55.0 + float(bay) * 6.0
+        _box(Vector3(4.8, 2.65, 0.1), Vector3(bx, 1.35, 22.82), _mats["metal_rusty"], false)
+        for rib in range(8):
+            _box(Vector3(4.55, 0.045, 0.025), Vector3(bx, 0.22 + float(rib) * 0.32, 22.73), _mats["metal_grey"], false)
+    _interact(_visual_root, Vector3(58.0, 1.0, 22.35), Vector3(1.8, 2.2, 1.3), "district_enter_garage", "Гаражный кооператив", "E — зайти в гараж")
+    markers["district_garage_inside"] = Vector3(78.0, 0.1, 27.0)
+    markers["district_garage_outside"] = Vector3(58.0, 0.1, 21.3)
+    markers["district_garage_outside_yaw"] = 0.0
+    _build_district_garage(Vector3(78.0, 0.0, 27.0))
+
+    # Уличные мелочи и ориентиры.
+    for i in range(4):
+        var lx := 45.0 + float(i) * 8.0
+        _cylinder(0.06, 4.2, Vector3(lx, 2.1, 5.0), _mats["metal_grey"], false)
+        _box(Vector3(0.5, 0.08, 0.08), Vector3(lx + 0.2, 4.12, 5.0), _mats["metal_grey"], false)
+        _sphere(0.12, Vector3(lx + 0.45, 4.0, 5.0), CharacterFactory.emissive_mat(Color(1.0, 0.75, 0.42), 1.8))
+        _omni(Vector3(lx + 0.45, 3.9, 5.0), Color(1.0, 0.68, 0.38), 0.75, 11.0, true)
+
+
+func _district_room_shell(center: Vector3, floor_material: Material, wall_material: Material) -> void:
+    _box(Vector3(9.0, 0.16, 8.0), center + Vector3(0, -0.08, 0), floor_material, true)
+    _box(Vector3(9.0, 2.8, 0.16), center + Vector3(0, 1.4, -4.0), wall_material, true)
+    _box(Vector3(0.16, 2.8, 8.0), center + Vector3(-4.5, 1.4, 0), wall_material, true)
+    _box(Vector3(0.16, 2.8, 8.0), center + Vector3(4.5, 1.4, 0), wall_material, true)
+    _box(Vector3(9.0, 0.16, 8.0), center + Vector3(0, 2.88, 0), wall_material, true, Vector3.ZERO, false)
+    # Южная стена с центральным проходом.
+    _box(Vector3(3.3, 2.8, 0.16), center + Vector3(-2.85, 1.4, 4.0), wall_material, true)
+    _box(Vector3(3.3, 2.8, 0.16), center + Vector3(2.85, 1.4, 4.0), wall_material, true)
+    _box(Vector3(2.4, 0.45, 0.16), center + Vector3(0, 2.58, 4.0), wall_material, true)
+    _box(Vector3(1.6, 0.08, 0.5), center + Vector3(-1.9, 0.65, 2.8), _mats["metal_grey"], false)
+    _box(Vector3(0.035, 1.0, 0.03), center + Vector3(0.82, 1.0, 3.48), CharacterFactory.emissive_mat(Color(0.3, 0.85, 0.45), 0.7), false)
+
+
+func _build_district_flat(center: Vector3, variant: int, portal_suffix: String) -> void:
+    var wall_colors := [Color(0.64, 0.57, 0.43), Color(0.43, 0.55, 0.58), Color(0.61, 0.48, 0.42)]
+    var walls := _mat(wall_colors[variant], 0.95)
+    var floor_mat: Material = _mats["wood_floor"] if variant != 1 else _mats["linoleum"]
+    _district_room_shell(center, floor_mat, walls)
+    # Гостиная: диван, столик, ТВ, ковёр, торшер и полка с книгами.
+    _box(Vector3(2.9, 0.14, 1.5), center + Vector3(-2.3, 0.09, -1.0), _mat(Color(0.43, 0.24 + float(variant) * 0.07, 0.18), 0.95), false)
+    _box(Vector3(2.9, 0.62, 0.32), center + Vector3(-2.3, 0.45, -1.55), _mats["sofa_fabric"], false)
+    for sx in [-3.55, -1.05]:
+        _box(Vector3(0.32, 0.72, 1.0), center + Vector3(sx, 0.45, -1.0), _mats["sofa_fabric"], false)
+    _box(Vector3(1.35, 0.12, 0.75), center + Vector3(0.0, 0.48, -0.4), _mats["wood_light"], false)
+    for sx in [-0.48, 0.48]:
+        _box(Vector3(0.06, 0.45, 0.06), center + Vector3(sx, 0.23, -0.4), _mats["wood_dark"], false)
+    _box(Vector3(1.5, 1.1, 0.14), center + Vector3(3.3, 1.5, -3.6), _mats["plastic_dark"], false)
+    _box(Vector3(1.25, 0.76, 0.04), center + Vector3(3.3, 1.56, -3.49), _mats["window_dark"], false)
+    _box(Vector3(1.8, 1.1, 0.3), center + Vector3(3.15, 0.58, -3.3), _mats["wood_dark"], false)
+    for i in range(5):
+        _box(Vector3(0.72, 0.08, 0.35), center + Vector3(-4.25 + float(i % 2) * 0.4, 0.35 + float(i) * 0.24, 2.8), _mats["wood_light"], false)
+    # Кухонная зона с мойкой, плитой, вытяжкой, шкафами и холодильником.
+    var kitchen_x := 1.9
+    _box(Vector3(3.6, 0.12, 0.72), center + Vector3(kitchen_x, 0.9, 2.0), _mats["wood_light"], false)
+    _box(Vector3(3.4, 0.85, 0.64), center + Vector3(kitchen_x, 0.43, 2.02), _mats["wood_dark"], false)
+    for i in range(3):
+        _box(Vector3(0.82, 0.7, 0.38), center + Vector3(0.75 + float(i) * 1.1, 2.0, 2.55), _mats["wood_light"], false)
+    _box(Vector3(0.76, 1.85, 0.65), center + Vector3(4.0, 0.93, 1.7), _mats["plastic_white"], false)
+    _box(Vector3(0.8, 0.025, 0.68), center + Vector3(2.15, 0.99, 1.95), _mats["metal_grey"], false)
+    _cylinder(0.045, 0.28, center + Vector3(0.95, 1.12, 2.1), _mats["metal_grey"], false)
+    # Спальная зона ширмой: кровать, тумба, лампа, шкаф, чемоданы и комнатные растения.
+    _box(Vector3(2.4, 0.28, 1.5), center + Vector3(-1.9, 0.32, -2.85), _mats["wood_dark"], false)
+    _box(Vector3(2.3, 0.18, 1.42), center + Vector3(-1.9, 0.54, -2.85), _mat(Color(0.37, 0.43 + float(variant) * 0.05, 0.48), 0.98), false)
+    _box(Vector3(0.75, 0.22, 0.52), center + Vector3(-2.35, 0.72, -3.25), _mats["plastic_white"], false)
+    _box(Vector3(0.75, 0.72, 0.65), center + Vector3(-3.8, 0.36, 1.55), _mats["wood_dark"], false)
+    _box(Vector3(0.7, 0.7, 0.05), center + Vector3(0.0, 1.6, -3.88), _mat(Color(0.28, 0.32, 0.35), 0.9), false)
+    _box(Vector3(0.12, 1.9, 0.08), center + Vector3(-4.2, 1.1, -1.9), _mats["curtain"], false)
+    _cylinder(0.14, 0.4, center + Vector3(3.85, 0.22, -2.8), _mats["wood_dark"], false)
+    _sphere(0.24, center + Vector3(3.85, 0.72, -2.8), _mats["leaf_dark"], Vector3(0.8, 1.4, 0.8))
+    _omni(center + Vector3(0, 2.45, 0), Color(1.0, 0.76, 0.52) if variant != 1 else Color(0.68, 0.82, 1.0), 1.25, 10.0, true)
+    _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_%s" % portal_suffix, "Выйти из квартиры", "E — обратно на улицу")
+
+
+func _build_district_shop(center: Vector3) -> void:
+    _district_room_shell(center, _mats["tile_bath"], _mat(Color(0.78, 0.72, 0.57), 0.95))
+    for row in range(3):
+        var z := -2.2 + float(row) * 1.45
+        _box(Vector3(0.42, 1.75, 4.8), center + Vector3(-2.75, 0.9, z), _mats["metal_grey"], false)
+        for shelf in range(4):
+            _box(Vector3(0.5, 0.07, 4.6), center + Vector3(-2.75, 0.35 + float(shelf) * 0.42, z), _mats["plastic_white"], false)
+            for item in range(6):
+                var color := [Color(0.72, 0.14, 0.1), Color(0.85, 0.69, 0.18), Color(0.16, 0.38, 0.21), Color(0.32, 0.45, 0.72)][(item + shelf + row) % 4]
+                _box(Vector3(0.22, 0.24, 0.25), center + Vector3(-2.75, 0.53 + float(shelf) * 0.42, z - 1.8 + float(item) * 0.7), _mat(color, 0.65), false)
+    _box(Vector3(2.4, 1.05, 0.8), center + Vector3(2.6, 0.55, 2.3), _mats["wood_dark"], false)
+    _box(Vector3(1.7, 0.16, 0.65), center + Vector3(2.6, 1.13, 2.3), _mats["plastic_white"], false)
+    _box(Vector3(0.8, 1.6, 0.6), center + Vector3(3.7, 0.8, -2.5), _mats["window_dark"], false)
+    for i in range(3):
+        _box(Vector3(0.04, 1.4, 0.04), center + Vector3(3.25 + float(i) * 0.38, 0.8, -2.1), _mats["metal_grey"], false)
+    _interact(_visual_root, center + Vector3(2.5, 1.0, 2.9), Vector3(1.5, 1.6, 1.2), "district_shop_register", "Касса «Пятёрочки»", "E — проверить смену кассира")
+    _omni(center + Vector3(0, 2.4, 0), Color(1.0, 0.82, 0.62), 1.6, 11.0, false)
+    _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_shop", "Выйти из магазина", "E — обратно на улицу")
+
+
+func _build_district_garage(center: Vector3) -> void:
+    _district_room_shell(center, _mat(Color(0.27, 0.28, 0.28), 0.95), _mat(Color(0.38, 0.37, 0.33), 0.94))
+    for i in range(6):
+        _box(Vector3(9.0, 0.06, 0.08), center + Vector3(0, 2.75, -3.1 + float(i) * 0.48), _mats["metal_rusty"], false)
+    var car_pos := center + Vector3(0, 0, -0.45)
+    var car := CharacterFactory.build_car(Color(0.43, 0.12, 0.09), false, true)
+    car.name = "GarageCar"
+    car.position = car_pos
+    _visual_root.add_child(car)
+    var glass := car.get_node_or_null("CabinGlass") as MeshInstance3D
+    if glass != null:
+        var windshield := _mat(Color(0.08, 0.13, 0.16, 0.28), 0.22, 0.35)
+        windshield.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        glass.material_override = windshield
+    # Салон: сиденья, приборная панель, руль и рычаг передач хорошо видны из укрытия.
+    for seat_z in [-0.7, -1.45]:
+        for seat_x in [-0.42, 0.42]:
+            _box(Vector3(0.54, 0.7, 0.48), car_pos + Vector3(seat_x, 0.95, seat_z), _mats["sofa_fabric"], false)
+            _box(Vector3(0.54, 0.12, 0.55), car_pos + Vector3(seat_x, 0.6, seat_z + 0.12), _mats["sofa_fabric"], false)
+    _box(Vector3(1.35, 0.22, 0.36), car_pos + Vector3(0, 1.0, 0.72), _mats["plastic_dark"], false)
+    _box(Vector3(0.55, 0.28, 0.035), car_pos + Vector3(0, 1.08, 0.91), _mats["window_lit_cool"], false)
+    _cylinder(0.28, 0.045, car_pos + Vector3(-0.42, 1.2, 0.55), _mats["metal_grey"], false)
+    _box(Vector3(0.12, 0.3, 0.16), car_pos + Vector3(0.25, 0.82, 0.2), _mats["plastic_dark"], false)
+    # Meshes stay visible but the car body has no solid blocking collider so the hidden player camera can occupy the cabin.
+    var hide := HideSpot.new()
+    hide.name = "GarageCarHideSpot"
+    hide.position = car_pos + Vector3(-1.3, 0.75, 0.1)
+    hide.spot_id = "garage_car"
+    hide.spot_title = "Спрятаться в салоне старых «Жигулей»"
+    hide.prompt_title = hide.spot_title
+    hide.prompt_hint = "E — нырнуть за руль; камера окажется внутри салона"
+    hide.hide_camera_pos = car_pos + Vector3(-0.34, 0.0, 0.25)
+    hide.hide_yaw_degrees = 180.0
+    hide.hide_pitch_degrees = -4.0
+    hide.exit_pos = car_pos + Vector3(-1.75, 0.0, 0.2)
+    hide.exit_yaw_degrees = -90.0
+    hide.noise_radius = 5.0
+    var hshape := CollisionShape3D.new()
+    var hbox := BoxShape3D.new()
+    hbox.size = Vector3(1.7, 1.5, 1.4)
+    hshape.shape = hbox
+    hide.add_child(hshape)
+    _visual_root.add_child(hide)
+    markers["garage_car_hide_spot"] = hide
+    markers["garage_car_pos"] = car_pos
+    _omni(center + Vector3(0, 2.45, 0), Color(1.0, 0.68, 0.38), 0.9, 9.0, true)
+    _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_garage", "Выйти из гаража", "E — вернуться во двор")
+
+
 func _build_hedge_perimeter() -> void:
     var hedge_mat: Material = _mats["leaf_dark"] as Material
     # Север за домом.
     _box(Vector3(84, 1.5, 1.0), Vector3(2, 0.75, -24.5), hedge_mat)
     # Запад и восток — сплошные до южной границы (переулок за гаражами внутри периметра).
     _box(Vector3(1.0, 1.5, 66), Vector3(-38, 0.75, 7), hedge_mat)
-    _box(Vector3(1.0, 1.5, 65), Vector3(43, 0.75, 7.5), hedge_mat)
+    # Проход на восток в новый городской квартал; открытый проём 6 м у Z=7.5.
+    _box(Vector3(1.0, 1.5, 29.0), Vector3(43, 0.75, -10.5), hedge_mat)
+    _box(Vector3(1.0, 1.5, 29.0), Vector3(43, 0.75, 25.5), hedge_mat)
     # Юг у дороги: единственный разрыв — заезд для машин x 20..30.
     _box(Vector3(58, 1.5, 1.0), Vector3(-9, 0.75, 39.5), hedge_mat)
     _box(Vector3(13, 1.5, 1.0), Vector3(36.5, 0.75, 39.5), hedge_mat)
@@ -683,11 +892,18 @@ func _build_corridor_floor(fy: float, floor_idx: int) -> void:
     # Коридор этажа x 8..14.8, z -19.6..-9.2: лампы, батареи, двери соседей, объявления.
     _omni(Vector3(11.5, fy + 2.8, -11.5), Color(1.0, 0.78, 0.5), 1.1, 8.0, true)
     _omni(Vector3(11.5, fy + 2.8, -17.0), Color(1.0, 0.72, 0.42), 0.8, 7.0, true)
-    # Двери соседей на северной стене коридора (визуал + интерактив).
-    for dx in [9.8, 13.2]:
+    # Двери соседей на северной стене коридора; каждая ведёт в отдельную квартиру.
+    var door_xs: Array[float] = [9.8, 13.2]
+    for door_index in range(2):
+        var dx: float = door_xs[door_index]
         _box(Vector3(1.05, 2.15, 0.1), Vector3(dx, fy + 1.08, -19.55), _mat(Color(0.36, 0.28, 0.2), 0.8), false, Vector3.ZERO, false)
         _sphere(0.04, Vector3(dx + 0.38, fy + 1.05, -19.45), _mats["metal_grey"])
-        _interact(_visual_root, Vector3(dx, fy + 1.1, -19.2), Vector3(1.3, 2.2, 0.9), "neighbor_door", "Соседская дверь", "E — постучать")
+        var unit_suffix := "tower_%d_%d" % [floor_idx, door_index + 1]
+        _interact(_visual_root, Vector3(dx, fy + 1.1, -19.2), Vector3(1.3, 2.2, 0.9), "district_enter_%s" % unit_suffix, "Квартира %d-%d — войти" % [floor_idx + 1, door_index + 1], "E — зайти к соседям")
+        var room_center := Vector3(118.0 + float((floor_idx - 1) * 2 + door_index) * 13.0, 0.0, -7.0)
+        markers["district_%s_inside" % unit_suffix] = room_center + Vector3(0, 0.1, 2.1)
+        markers["district_%s_outside" % unit_suffix] = Vector3(dx, fy, -18.5)
+        _build_district_flat(room_center, (floor_idx + door_index) % 3, unit_suffix)
     # Объявления у лифта.
     for i in 3:
         _box(Vector3(0.34, 0.46, 0.02), Vector3(10.9 + float(i) * 0.42, fy + 1.7, -17.5), _mat(Color(0.82, 0.8, 0.72), 0.9), false, Vector3(0, 0, randf_range(-5, 5)), false)
@@ -973,10 +1189,17 @@ func _build_ground_floor_rooms() -> void:
     _box(Vector3(30.8, FLOOR_H, 0.18), Vector3(-0.6, fy + FLOOR_H * 0.5, -12.5), _mats["plaster_in"], true, Vector3.ZERO, false)
     _box(Vector3(0.18, FLOOR_H, 2.3), Vector3(-16.0, fy + FLOOR_H * 0.5, -18.35), _mats["plaster_in"], true, Vector3.ZERO, false)
     _box(Vector3(0.18, FLOOR_H, 1.5), Vector3(-16.0, fy + FLOOR_H * 0.5, -13.25), _mats["plaster_in"], true, Vector3.ZERO, false)
-    # Северные комнаты первого этажа отделены стеной z=-12 с дверями (визуал).
-    for dx in [-11.0, -2.0, 7.0]:
+    # Северные комнаты первого этажа отделены стеной z=-12; каждая дверь ведёт в свою квартиру.
+    var ground_door_xs: Array[float] = [-11.0, -2.0, 7.0]
+    for door_index in range(3):
+        var dx: float = ground_door_xs[door_index]
         _box(Vector3(1.05, 2.15, 0.1), Vector3(dx, fy + 1.08, -12.35), _mat(Color(0.34, 0.27, 0.2), 0.8), false, Vector3.ZERO, false)
-        _interact(_visual_root, Vector3(dx, fy + 1.1, -12.0), Vector3(1.3, 2.2, 0.9), "neighbor_door", "Соседская дверь", "E — постучать")
+        var unit_suffix := "tower_0_%d" % (door_index + 1)
+        _interact(_visual_root, Vector3(dx, fy + 1.1, -12.0), Vector3(1.3, 2.2, 0.9), "district_enter_%s" % unit_suffix, "Квартира 1-%d — войти" % (door_index + 1), "E — зайти к соседям")
+        var room_center := Vector3(118.0 + float(door_index + 4) * 13.0, 0.0, -7.0)
+        markers["district_%s_inside" % unit_suffix] = room_center + Vector3(0, 0.1, 2.1)
+        markers["district_%s_outside" % unit_suffix] = Vector3(dx, fy, -11.2)
+        _build_district_flat(room_center, door_index % 3, unit_suffix)
     _omni(Vector3(-4, fy + 2.8, -10.2), Color(1.0, 0.78, 0.5), 1.0, 9.0, true)
     _omni(Vector3(-16.5, fy + 2.8, -14), Color(1.0, 0.72, 0.45), 0.8, 7.0, true)
     _omni(Vector3(17.2, fy + 2.8, -12), Color(1.0, 0.79, 0.5), 1.2, 9.0, true)
@@ -1078,6 +1301,11 @@ func _build_navigation_graph() -> void:
     _nav_point(142, Vector3(-8.0, fy2, -16.7))
     _nav_point(150, Vector3(25, 0, 36))
     _nav_point(151, Vector3(25, 0, 45))
+    _nav_point(152, Vector3(43.5, 0, 7.5)) # проход через изгородь
+    _nav_point(153, Vector3(50.0, 0, 7.5)) # новый перекрёсток
+    _nav_point(154, Vector3(58.0, 0, 1.4)) # подъезды нового дома
+    _nav_point(155, Vector3(58.0, 0, 9.3)) # магазин
+    _nav_point(156, Vector3(58.0, 0, 21.3)) # гаражный кооператив
     var edges := [
         [100, 101], [100, 102], [100, 136], [100, 137], [102, 135], [135, 134],
         [136, 103], [137, 136], [137, 101], [138, 101], [138, 131], [103, 104],
@@ -1086,6 +1314,7 @@ func _build_navigation_graph() -> void:
         [115, 116], [116, 117], [117, 119], [117, 118], [119, 142], [142, 140],
         [120, 121], [121, 122], [122, 123], [123, 124], [123, 125], [125, 126],
         [126, 127], [127, 128], [128, 129], [129, 130], [102, 150], [150, 151],
+        [134, 152], [152, 153], [153, 154], [153, 155], [155, 156],
     ]
     for e in edges:
         nav.connect_points(int(e[0]), int(e[1]))

@@ -59,6 +59,11 @@ func _initialize() -> void:
         {"name": "roof", "pos": Vector3(3.5, 11.4, -15.5), "yaw": PI, "pitch": -0.42},
         {"name": "entrance", "pos": Vector3(16.5, 1.7, -8.6), "yaw": PI * 0.5, "pitch": 0.0},
         {"name": "garages", "pos": Vector3(27, 2.2, 3), "yaw": -PI * 0.5, "pitch": -0.12},
+        {"name": "district_street", "pos": Vector3(46.5, 1.8, 7.5), "yaw": -PI * 0.5, "pitch": -0.05},
+        {"name": "district_flat", "pos": Vector3(79, 0.1, -5.0), "yaw": 0.1, "pitch": -0.05},
+        {"name": "district_shop", "pos": Vector3(78, 0.1, 11), "yaw": 0.0, "pitch": -0.05},
+        {"name": "district_garage", "pos": Vector3(76.4, 0.1, 27.3), "yaw": PI * 0.65, "pitch": -0.02},
+        {"name": "garage_car_interior", "pos": Vector3(77.66, 0.0, 26.8), "yaw": PI, "pitch": -0.04},
         {"name": "sam_closeup", "pos": sam_cam_pos, "yaw": atan2(-to_sam.x, -to_sam.z), "pitch": -0.08},
         {"name": "entry_hall", "pos": Vector3(5.8, 3.0, -12.8), "yaw": -0.45, "pitch": -0.04},
         {"name": "kitchen", "pos": Vector3(2.7, 3.0, -16.9), "yaw": 0.75, "pitch": -0.04},
@@ -84,6 +89,8 @@ func _initialize() -> void:
         if requested_view != "all" and requested_view != str(view["name"]):
             continue
         var shot_pos: Vector3 = view["pos"]
+        if head != null:
+            head.position.y = 1.02 if str(view["name"]) == "garage_car_interior" else 1.62
         var shot_yaw: float = float(view["yaw"])
         var shot_pitch: float = float(view["pitch"])
         var target_node: Node3D = null

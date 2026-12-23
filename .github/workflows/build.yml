@@ -65,7 +65,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        view: [menu, apartment, entry_hall, kitchen, computer_room, bathroom, balcony, entrance, stairwell, yard, garages, roof, sam_closeup, grandmothers, cat, drones, inventory, phone, dialogue, chase, ending_legalization, ending_training, ending_kcas, ending_token]
+        view: [menu, apartment, entry_hall, kitchen, computer_room, bathroom, balcony, entrance, stairwell, yard, garages, district_street, district_flat, district_shop, district_garage, garage_car_interior, roof, sam_closeup, grandmothers, cat, drones, inventory, phone, dialogue, chase, ending_legalization, ending_training, ending_kcas, ending_token]
     steps:
       - name: Checkout
         uses: actions/checkout@v4

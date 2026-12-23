@@ -238,14 +238,14 @@ func _build_sky_and_lights() -> void:
     env.sky = sky
     env.background_mode = Environment.BG_SKY
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.32, 0.38, 0.48)
-    env.ambient_light_energy = 0.55
+    env.ambient_light_color = Color(0.4, 0.43, 0.5)
+    env.ambient_light_energy = 0.72
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.fog_enabled = true
-    env.fog_light_color = Color(0.3, 0.36, 0.44)
-    env.fog_light_energy = 0.7
-    env.fog_sun_scatter = 0.15
-    env.fog_density = 0.012
+    env.fog_light_color = Color(0.34, 0.39, 0.47)
+    env.fog_light_energy = 0.62
+    env.fog_sun_scatter = 0.1
+    env.fog_density = 0.007
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.adjustment_enabled = true
     env.adjustment_saturation = 0.92
@@ -747,7 +747,20 @@ func _apartment_furniture(fy: float) -> void:
     var fridge_pos := Vector3(7.15, fy, -18.2)
     _box(Vector3(0.95, 2.0, 0.85), fridge_pos + Vector3(0, 1.0, 0), _mats["plastic_white"])
     _box(Vector3(0.97, 0.05, 0.87), fridge_pos + Vector3(0, 1.42, 0), _mat(Color(0.62, 0.62, 0.6), 0.6), false)
-    _box(Vector3(0.05, 0.5, 0.05), fridge_pos + Vector3(-0.42, 1.15, 0.46), _mats["metal_grey"], false)
+    # Two separate enamelled doors, dark rubber seals, long handles and a small control panel.
+    var enamel := _mat(Color(0.79, 0.81, 0.8), 0.34, 0.04)
+    var gasket := _mat(Color(0.19, 0.21, 0.2), 0.82)
+    _box(Vector3(0.88, 0.49, 0.035), fridge_pos + Vector3(0, 1.73, 0.438), enamel, false)
+    _box(Vector3(0.88, 1.28, 0.035), fridge_pos + Vector3(0, 0.72, 0.438), enamel, false)
+    _box(Vector3(0.9, 0.018, 0.012), fridge_pos + Vector3(0, 1.43, 0.46), gasket, false)
+    for door_y in [1.73, 0.72]:
+        _box(Vector3(0.025, 0.34, 0.045), fridge_pos + Vector3(-0.35, door_y, 0.478), _mats["metal_grey"], false)
+    _box(Vector3(0.16, 0.12, 0.018), fridge_pos + Vector3(0.25, 1.82, 0.46), _mat(Color(0.16, 0.21, 0.22), 0.25), false)
+    for status_i in 3:
+        _sphere(0.012, fridge_pos + Vector3(0.21 + float(status_i) * 0.04, 1.82, 0.475), CharacterFactory.emissive_mat(Color(0.3, 0.75, 1.0), 0.45))
+    # Small magnets and paper note break up the blank appliance front.
+    _box(Vector3(0.1, 0.075, 0.008), fridge_pos + Vector3(0.21, 1.18, 0.463), _mat(Color(0.91, 0.82, 0.57), 0.92), false)
+    _sphere(0.018, fridge_pos + Vector3(0.21, 1.23, 0.478), CharacterFactory.emissive_mat(Color(0.7, 0.14, 0.12), 0.3))
     var fridge_area := _interact(_visual_root, fridge_pos + Vector3(0, 1.0, 0.55), Vector3(1.2, 2.1, 1.0), "fridge", "Морозилка", "E — спрятать DDR5 среди пельменей")
     markers["fridge_pos"] = fridge_pos
     markers["fridge_interactable"] = fridge_area

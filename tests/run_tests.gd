@@ -41,6 +41,12 @@ func _process(_delta: float) -> bool:
     _check(player_node != null and player_node.has_method("set_touch_move") and player_node.has_method("apply_look_pixels"), "сенсорное управление игрока доступно (Android)")
     _check(get_first_node_in_group("sam") != null, "Сэм появился в игровой сцене")
     _check(get_first_node_in_group("navigation") != null, "граф навигации построен")
+    if _game_instance != null:
+        var final_card: EndingScreen = _game_instance.get("ending_screen") as EndingScreen
+        _check(final_card != null, "production EndingScreen создан на отдельном CanvasLayer")
+        if final_card != null:
+            final_card.show_ending("training", "Тестовый кадр финала")
+            _check(final_card.visible and final_card.size.x > 0.0 and final_card.size.y > 0.0, "карточка концовки видима и имеет ненулевой размер viewport")
     print("ИТОГО: пройдено %d, провалено %d" % [_passed, _failed])
     quit(1 if _failed > 0 else 0)
     return true

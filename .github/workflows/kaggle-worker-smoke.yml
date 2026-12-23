@@ -21,7 +21,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   kaggle-smoke:
@@ -64,6 +64,20 @@ jobs:
             cat kaggle-smoke-output/worker-summary.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Integrate validated Kaggle refrigerator model into the current branch
+        if: success() && github.event.inputs.worker == 'cpu' && github.event.inputs.existing_ref == ''
+        run: |
+          set -euo pipefail
+          mkdir -p models/apartment
+          cp kaggle-smoke-output/refrigerator.glb models/apartment/refrigerator.glb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/apartment/refrigerator.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Kaggle-generated apartment refrigerator model"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Preserve small validated smoke report
         if: always()

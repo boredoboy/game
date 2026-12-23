@@ -15,6 +15,10 @@ on:
         options:
           - cpu
           - gpu
+      existing_ref:
+        description: "Optional: resume status/output collection without resubmitting a completed Kaggle kernel"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -40,13 +44,17 @@ jobs:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           WORKER: ${{ github.event.inputs.worker }}
           RUN_SLUG: asset-smoke-${{ github.run_id }}-${{ github.event.inputs.worker }}
+          KERNEL_REF: ${{ github.event.inputs.kernel_ref }}
         run: |
           set -euo pipefail
           if [ "$WORKER" = gpu ]; then TEMPLATE=kaggle/workers/gpu-smoke; GPU_FLAG=--gpu; else TEMPLATE=kaggle/workers/cpu-smoke; GPU_FLAG=; fi
+          EXISTING_ARGS=()
+          if [ -n "${KERNEL_REF:-}" ]; then EXISTING_ARGS=(--existing-ref "$KERNEL_REF"); fi
           python kaggle/scripts/submit_and_collect.py \
             --template "$TEMPLATE" \
             --slug "$RUN_SLUG" \
             $GPU_FLAG \
+            "${EXISTING_ARGS[@]}" \
             --timeout-minutes 20 \
             --output kaggle-smoke-output
           cat kaggle-smoke-output/worker-summary.json

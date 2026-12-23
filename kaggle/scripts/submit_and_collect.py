@@ -69,6 +69,7 @@ def main() -> int:
     parser.add_argument("--template", required=True, type=Path)
     parser.add_argument("--slug", required=True)
     parser.add_argument("--gpu", action="store_true")
+    parser.add_argument("--existing-ref", default="", help="Resume collection for an already-submitted Kaggle kernel")
     parser.add_argument("--timeout-minutes", type=int, default=20)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
@@ -77,26 +78,32 @@ def main() -> int:
         raise RuntimeError("KAGGLE_API_TOKEN is unavailable in this workflow context.")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{2,49}", args.slug):
         raise RuntimeError("Invalid notebook slug.")
-    owner = discover_owner()
-    ref = f"{owner}/{args.slug}"
-    print(f"Authenticated Kaggle owner discovered; submitting {ref} (GPU={args.gpu}).")
+    if args.existing_ref:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+/[a-z0-9][a-z0-9-]{2,49}", args.existing_ref):
+            raise RuntimeError("Invalid existing kernel reference.")
+        ref = args.existing_ref
+        print(f"Resuming status/output collection for {ref}; no new notebook will be submitted.")
+    else:
+        owner = discover_owner()
+        ref = f"{owner}/{args.slug}"
+        print(f"Authenticated Kaggle owner discovered; submitting {ref} (GPU={args.gpu}).")
 
-    with tempfile.TemporaryDirectory(prefix="altman-kaggle-") as temp:
-        work = Path(temp) / "kernel"
-        shutil.copytree(args.template, work)
-        metadata_path = work / "kernel-metadata.json"
-        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        metadata["id"] = ref
-        # Kaggle derives a slug from title and may reject a different explicit id.
-        metadata["title"] = args.slug
-        metadata["enable_gpu"] = bool(args.gpu)
-        metadata["enable_tpu"] = False
-        metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-        result = run_cli(["kernels", "push", "--path", str(work)])
-        # Kaggle prints the submitted version URL; it does not contain credentials.
-        for line in result.stdout.splitlines():
-            if "successfully pushed" in line.lower() or "please check progress at" in line.lower():
-                print(line[:500])
+        with tempfile.TemporaryDirectory(prefix="altman-kaggle-") as temp:
+            work = Path(temp) / "kernel"
+            shutil.copytree(args.template, work)
+            metadata_path = work / "kernel-metadata.json"
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            metadata["id"] = ref
+            # Kaggle derives a slug from title and may reject a different explicit id.
+            metadata["title"] = args.slug
+            metadata["enable_gpu"] = bool(args.gpu)
+            metadata["enable_tpu"] = False
+            metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+            result = run_cli(["kernels", "push", "--path", str(work)])
+            # Kaggle prints the submitted version URL; it does not contain credentials.
+            for line in result.stdout.splitlines():
+                if "successfully pushed" in line.lower() or "please check progress at" in line.lower():
+                    print(line[:500])
 
     # Poll externally in GitHub Actions with a hard time bound. The Kaggle notebook
     # contains no waits and exits immediately after producing its manifest.
@@ -106,11 +113,13 @@ def main() -> int:
         response = run_cli(["kernels", "status", ref])
         match = re.search(r'has status\s+["\']([^"\']+)', response.stdout, re.IGNORECASE)
         status = match.group(1).strip().lower() if match else response.stdout.strip().lower()[-80:]
+        normalized_status = status.rsplit(".", 1)[-1].strip()
         print(f"KAGGLE_KERNEL_STATUS={status}")
-        if status in {"complete", "completed", "success", "succeeded"}:
+        if normalized_status in {"complete", "completed", "success", "succeeded"}:
+            status = normalized_status
             break
-        if status in {"error", "failed", "cancelled", "canceled"}:
-            raise RuntimeError(f"Kaggle kernel ended with status={status}.")
+        if normalized_status in {"error", "failed", "cancelled", "canceled"}:
+            raise RuntimeError(f"Kaggle kernel ended with status={normalized_status}.")
         time.sleep(30)
     else:
         raise RuntimeError(f"Kaggle kernel exceeded bounded wait ({args.timeout_minutes} minutes); last status={status}.")

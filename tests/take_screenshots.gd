@@ -120,7 +120,12 @@ func _initialize() -> void:
         if str(view["name"]).begins_with("ending_"):
             var ending_id: String = str(view["name"]).trim_prefix("ending_")
             # Render the same built-in final card on its production CanvasLayer.
-            var final_card: EndingScreen = gm.get("ending_screen") as EndingScreen
+            # Isolate the UI card on a dedicated high layer so it cannot be covered by HUD/world.
+            var end_layer := CanvasLayer.new()
+            end_layer.layer = 100
+            root.add_child(end_layer)
+            var final_card := EndingScreen.new()
+            end_layer.add_child(final_card)
             final_card.show_ending(ending_id, "Время: 03:42 · Предметов: 12 · DDR5 сохранена")
         if view["name"] == "chase" and gm.get("sam") != null:
             (gm.get("sam") as SamAltmanAI).state = SamAltmanAI.State.CHASE

@@ -19,13 +19,11 @@ jobs:
     name: Verify Kaggle CLI token without revealing it
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-      KAGGLE_CONFIG_DIR: ${{ runner.temp }}/kaggle-config
-      KAGGLE_KERNEL_RUN_TYPE: Interactive
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
 
       - name: Install Kaggle CLI
         run: |
@@ -33,14 +31,13 @@ jobs:
           kaggle --version
 
       - name: Probe authenticated Kaggle endpoint (no token output)
-        id: probe
         shell: bash
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: |
           set -euo pipefail
-          mkdir -p "$KAGGLE_CONFIG_DIR"
           if [ -z "${KAGGLE_API_TOKEN:-}" ]; then
-            echo "result=missing_secret" >> "$GITHUB_OUTPUT"
-            echo "KAGGLE_API_TOKEN is not available to this workflow context." >> "$GITHUB_STEP_SUMMARY"
+            echo "KAGGLE_API_TOKEN secret is unavailable to this workflow context." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           set +e
@@ -48,30 +45,14 @@ jobs:
           code=$?
           set -e
           if [ "$code" -ne 0 ]; then
-            echo "result=auth_failed" >> "$GITHUB_OUTPUT"
-            # Do not print raw Kaggle CLI errors: they can echo a credential prefix or request details.
-            echo "Kaggle CLI request failed (exit $code). Raw stderr was intentionally suppressed to protect credentials." >> "$GITHUB_STEP_SUMMARY"
+            echo "Kaggle CLI request failed (exit $code). Raw stderr is suppressed to protect credentials." >> "$GITHUB_STEP_SUMMARY"
             exit "$code"
           fi
-          echo "result=authenticated" >> "$GITHUB_OUTPUT"
           echo "Kaggle API authentication succeeded: \\`kaggle kernels list --mine\\` returned successfully." >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY'
           import csv, os
           path = os.path.join(os.environ["RUNNER_TEMP"], "kaggle-kernels.csv")
           with open(path, newline="", encoding="utf-8-sig") as f:
               rows = list(csv.DictReader(f))
-          print(f"KAGGLE_AUTH=OK; owned kernels visible: {len(rows)} (page limit 1)")
-          if rows:
-              # Only public identifiers/titles; never print environment or token values.
-              row = rows[0]
-              print("OWNED_KERNEL_REF=" + str(row.get("ref", "")))
+          print(f"KAGGLE_AUTH=OK; owned kernels visible on requested page: {len(rows)}")
           PY
-
-      - name: Save sanitized probe report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: kaggle-auth-probe
-          path: ${{ runner.temp }}/kaggle-kernels.csv
-          if-no-files-found: ignore
-          retention-days: 3

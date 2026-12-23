@@ -121,7 +121,12 @@ def main() -> int:
         if normalized_status in {"error", "failed", "cancelled", "canceled"}:
             # Notebook logs contain only the worker output; include a short tail for actionable diagnosis.
             logs = run_cli(["kernels", "logs", ref])
-            safe_tail = " | ".join(line.strip() for line in logs.stdout.splitlines() if line.strip())[-900:]
+            try:
+                log_rows = json.loads(logs.stdout)
+                log_text = "\n".join(str(row.get("data", "")) for row in log_rows if isinstance(row, dict))
+            except (json.JSONDecodeError, TypeError):
+                log_text = logs.stdout
+            safe_tail = " | ".join(line.strip() for line in log_text.splitlines() if line.strip())[-1800:]
             raise RuntimeError(f"Kaggle kernel ended with status={normalized_status}; worker log tail: {safe_tail or 'empty'}")
         time.sleep(30)
     else:

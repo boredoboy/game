@@ -52,7 +52,7 @@ func _process(_delta: float) -> bool:
             _check(car_hide != null and car_hide.spot_id == "garage_car", "в гараже создано укрытие для салона автомобиля")
             if car_hide != null:
                 _check(car_hide.hide_camera_pos.distance_to(car_hide.exit_pos) > 1.0, "укрытие в машине имеет разные точки посадки и выхода")
-                var game_manager := _game_instance as GameManager
+                var game_manager: Node = _game_instance
                 var active_player := get_first_node_in_group("player") as Player
                 game_manager.call("_district_transition", "district_shop_inside")
                 _check(active_player.global_position.distance_to(built_world.get_marker("district_shop_inside")) < 0.1, "портал магазина переносит игрока в интерьер")

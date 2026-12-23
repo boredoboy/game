@@ -26,6 +26,7 @@ var _visual_root: Node3D
 var _body: StaticBody3D
 var _mats: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
+var _apartment_profile_cursor: int = 0
 var _built: bool = false
 
 
@@ -516,11 +517,7 @@ func _build_apartment_courtyard_block(center: Vector3, block_index: int) -> void
             var room_center := Vector3(220.0 + float(unit_index - 1) * 13.0, 0.0, -7.0)
             markers["district_%s_inside" % suffix] = room_center + Vector3(0, 0.1, 2.1)
             markers["district_%s_outside" % suffix] = door_pos + Vector3(0, 0, facing * 0.8)
-            var home_profile: Dictionary = ApartmentCatalog.home(unit_index - 1)
-            markers["district_home_profile_%02d" % unit_index] = home_profile
-            markers["district_home_resident_%02d" % unit_index] = str(home_profile.get("resident", "Житель"))
             _build_district_flat(room_center, (unit_index + block_index) % 3, suffix)
-            _decorate_courtyard_apartment(room_center, home_profile, unit_index)
     for window_index in range(5):
         var wx := center.x - 8.0 + float(window_index) * 4.0
         _box(Vector3(1.55, 1.35, 0.05), Vector3(wx, 3.15, center.z - depth * 0.5 - 0.16), _mats["window_lit_cool"] if window_index % 2 == 0 else _mats["window_dark"], false)
@@ -542,11 +539,11 @@ func _district_room_shell(center: Vector3, floor_material: Material, wall_materi
     _box(Vector3(0.035, 1.0, 0.03), center + Vector3(0.82, 1.0, 3.48), CharacterFactory.emissive_mat(Color(0.3, 0.85, 0.45), 0.7), false)
 
 
-func _decorate_courtyard_apartment(center: Vector3, profile: Dictionary, home_index: int) -> void:
+func _decorate_courtyard_apartment(center: Vector3, profile: Dictionary, apartment_key: String) -> void:
     var resident := str(profile.get("resident", "Житель"))
     var story := str(profile.get("story", "В квартире живут соседи."))
     var nameplate := Label3D.new()
-    nameplate.name = "ApartmentResidentNameplate_%02d" % home_index
+    nameplate.name = "ApartmentResidentNameplate_%s" % apartment_key
     nameplate.text = resident
     nameplate.font_size = 30
     nameplate.pixel_size = 0.006
@@ -580,7 +577,7 @@ func _decorate_courtyard_apartment(center: Vector3, profile: Dictionary, home_in
                 for shelf_y in [0.28, 0.62, 0.96, 1.28]:
                     _box(Vector3(0.76, 0.045, 0.28), p + Vector3(0, shelf_y, 0.06), _mats["wood_light"], false)
                 for book_index in range(5):
-                    var book_color: Color = [Color(0.58, 0.18, 0.12), Color(0.16, 0.32, 0.44), Color(0.68, 0.52, 0.24), Color(0.26, 0.4, 0.24)][(book_index + home_index) % 4]
+                    var book_color: Color = [Color(0.58, 0.18, 0.12), Color(0.16, 0.32, 0.44), Color(0.68, 0.52, 0.24), Color(0.26, 0.4, 0.24)][posmod(book_index + apartment_key.hash(), 4)]
                     _box(Vector3(0.09, 0.25 + float(book_index % 2) * 0.06, 0.16), p + Vector3(-0.3 + float(book_index) * 0.14, 0.45, 0.08), _mat(book_color, 0.94), false)
             "plant":
                 _cylinder(0.18, 0.3, p + Vector3(0, 0.15, 0), _mats["wood_dark"], false, 0.14)
@@ -613,9 +610,11 @@ func _decorate_courtyard_apartment(center: Vector3, profile: Dictionary, home_in
                     _box(Vector3(0.42 - float(line_index % 2) * 0.08, 0.018, 0.012), p + Vector3(-0.02, 0.12 - float(line_index) * 0.075, 0.025), _mats["metal_grey"], false)
             _:
                 _box(Vector3(0.6, 0.45, 0.35), p + Vector3(0, 0.22, 0), material, false)
-        var interaction_id := "apartment_object:%02d:%02d" % [home_index, object_index]
+        var interaction_id := "apartment_object:%s:%02d" % [apartment_key, object_index]
         _interact(_visual_root, p + Vector3(0, 0.48, 0.15), Vector3(1.0, 1.15, 0.9), interaction_id, str(item.get("title", "Осмотреть вещь")), "E — осмотреть; жильцы: %s" % resident)
-    markers["district_home_story_%02d" % home_index] = story
+    markers["district_home_profile_%s" % apartment_key] = profile
+    markers["district_home_resident_%s" % apartment_key] = resident
+    markers["district_home_story_%s" % apartment_key] = story
 
 
 func _build_district_flat(center: Vector3, variant: int, portal_suffix: String) -> void:
@@ -656,6 +655,10 @@ func _build_district_flat(center: Vector3, variant: int, portal_suffix: String) 
     _sphere(0.24, center + Vector3(3.85, 0.72, -2.8), _mats["leaf_dark"], Vector3(0.8, 1.4, 0.8))
     _omni(center + Vector3(0, 2.45, 0), Color(1.0, 0.76, 0.52) if variant != 1 else Color(0.68, 0.82, 1.0), 1.25, 10.0, true)
     _interact(_visual_root, center + Vector3(0, 1.0, 3.2), Vector3(1.8, 2.2, 1.4), "district_exit_%s" % portal_suffix, "Выйти из квартиры", "E — обратно на улицу")
+    var profile_index := posmod(_apartment_profile_cursor, ApartmentCatalog.home_count())
+    var home_profile := ApartmentCatalog.home(profile_index)
+    _apartment_profile_cursor += 1
+    _decorate_courtyard_apartment(center, home_profile, portal_suffix)
 
 
 func _build_district_shop_shell(center: Vector3) -> void:

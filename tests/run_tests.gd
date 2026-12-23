@@ -52,18 +52,28 @@ func _process(_delta: float) -> bool:
                 var apartment_suffix := "courtyard_%02d" % apartment_number
                 _check(built_world.markers.has("district_%s_inside" % apartment_suffix), "новый квартал: интерьер квартиры %02d существует" % apartment_number)
                 _check(built_world.markers.has("district_%s_outside" % apartment_suffix), "новый квартал: обратный портал квартиры %02d существует" % apartment_number)
-                var home_profile: Dictionary = built_world.markers.get("district_home_profile_%02d" % apartment_number, {})
+                var home_profile: Dictionary = built_world.markers.get("district_home_profile_%s" % apartment_suffix, {})
                 var resident_name := str(home_profile.get("resident", ""))
                 _check(not resident_name.is_empty(), "квартира %02d имеет собственное имя жильца" % apartment_number)
                 courtyard_residents[resident_name] = true
                 var home_objects: Array = home_profile.get("objects", [])
                 _check(home_objects.size() == 4, "квартира %02d содержит четыре интерактивные истории" % apartment_number)
-            _check(courtyard_residents.size() == 12, "у каждого дома уникальная история жильца")
+            _check(courtyard_residents.size() == 12, "у каждого нового дома уникальная история жильца")
+            var all_home_count := 0
+            var all_resident_names: Dictionary = {}
+            for marker_name in built_world.markers:
+                var marker_key := str(marker_name)
+                if marker_key.begins_with("district_home_profile_"):
+                    all_home_count += 1
+                    var profile: Dictionary = built_world.markers[marker_key]
+                    all_resident_names[str(profile.get("resident", ""))] = true
+            _check(all_home_count == 22, "все 22 доступные квартиры получают отдельные профили жильцов")
+            _check(all_resident_names.size() == 22, "у всех квартир разные жильцы")
             var apartment_object_count := 0
             for node in _game_instance.get_tree().get_nodes_in_group("interactables"):
                 if node is InteractableObject and (node as InteractableObject).interaction_id.begins_with("apartment_object:"):
                     apartment_object_count += 1
-            _check(apartment_object_count == 48, "в 12 квартирах доступны 48 интерактивных предметов")
+            _check(apartment_object_count == 88, "в 22 квартирах доступны 88 интерактивных предметов")
             var shop_aisles := 0
             var shop_stock := 0
             for node in _game_instance.get_tree().get_nodes_in_group("interactables"):

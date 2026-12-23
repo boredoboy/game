@@ -401,15 +401,46 @@ const HOMES: Array[Dictionary] = [
 	}
 ]
 
+const EXTRA_RESIDENTS: Array[Dictionary] = [
+	{"resident":"Тамара Ивановна, архивариус", "story":"Тамара сортирует старые квитанции. В каждой третьей указана квартира, которой не существует.", "first_title":"Архивная папка", "first_text":"На обложке дата завтрашнего дня и фамилия Сэма. Внутри — пустые листы.", "note":"«Лифт останавливается на этаже между вторым и третьим. Не выходить».", "color":Color(0.42,0.31,0.24)},
+	{"resident":"Руслан, таксист", "story":"Руслан дежурит у магазина до рассвета и никогда не берёт пассажиров без обратного адреса.", "first_title":"Таксометр", "first_text":"На дисплее маршрут заканчивается прямо у вашей двери, хотя счётчик не включён.", "note":"В блокноте записано: «если пассажир молчит — не смотреть в зеркало».", "color":Color(0.18,0.28,0.38)},
+	{"resident":"Алла и близнецы", "story":"Близнецы Аллы говорят одновременно, но иногда один из голосов отвечает из закрытой кладовки.", "first_title":"Две одинаковые куклы", "first_text":"У одной куклы на рукаве свежая грязь с лестничной площадки.", "note":"«У нас две кровати, а тени на стене всегда три».", "color":Color(0.58,0.23,0.28)},
+	{"resident":"Григорий, сторож гаражей", "story":"Григорий приносит домой инструменты, которых не помнит, и возвращает их в гараж утром.", "first_title":"Связка гаражных ключей", "first_text":"На бирке выбит номер бокса, которого нет в кооперативном списке.", "note":"«Красная машина стоит здесь даже в те дни, когда её увозят».", "color":Color(0.44,0.32,0.2)},
+	{"resident":"Мария, кондитер", "story":"Мария печёт булочки для соседей. Последняя партия исчезла с кухни, не открывая окна.", "first_title":"Форма для выпечки", "first_text":"В сахарной пудре отпечатались маленькие следы, ведущие к вентиляции.", "note":"Рецепт заканчивается строкой: «оставить одну порцию ночному гостю».", "color":Color(0.72,0.48,0.3)},
+	{"resident":"Денис, студент-медик", "story":"Денис ведёт дневник сна и замечает, что весь подъезд просыпается в одну минуту.", "first_title":"Дневник сна", "first_text":"Последняя запись сделана вашим почерком, хотя вы её не писали.", "note":"«02:14 — шум прекращается. 02:15 — он уже внутри».", "color":Color(0.2,0.42,0.36)},
+	{"resident":"Раиса, почтальон", "story":"Раиса разносит письма по старым адресам и оставляет пустые конверты у незнакомых дверей.", "first_title":"Почтовая сумка", "first_text":"В сумке лежит конверт без марки, адресованный «тому, кто спрятал память».", "note":"Письмо короткое: «Не отвечай, если звонят из квартиры напротив».", "color":Color(0.36,0.3,0.48)},
+	{"resident":"Эдик, дворник", "story":"Эдик подметает лестницу только ночью. Утром пыль возвращается на те же ступени.", "first_title":"Метла у двери", "first_text":"На щетине застрял кусок сухой травы, хотя вокруг дома нет газона.", "note":"На листке нарисованы ступени, уходящие вниз под фундамент.", "color":Color(0.46,0.34,0.22)},
+	{"resident":"Светлана, инженер связи", "story":"Светлана проверяет кабели в стенах. Все новые провода ведут к одной пустой квартире.", "first_title":"Тестер кабельной линии", "first_text":"Сигнал появляется только когда в комнате никого нет.", "note":"«Не перерезать синий кабель. Он держит дверь закрытой».", "color":Color(0.18,0.38,0.52)},
+	{"resident":"Борис, бывший лётчик", "story":"Борис смотрит на ночное небо и уверяет, что фонари двора мигают по азбуке Морзе.", "first_title":"Карманный бинокль", "first_text":"В окуляре видна крыша дома, хотя бинокль направлен в пол.", "note":"«Три вспышки — прячься. Две — не двигайся. Одна — поздно».", "color":Color(0.3,0.38,0.48)}
+]
+
 static func home(home_index: int) -> Dictionary:
-	var safe_index := posmod(home_index, HOMES.size())
-	return HOMES[safe_index].duplicate(true)
+	if home_index < HOMES.size():
+		return HOMES[maxi(home_index, 0)].duplicate(true)
+	var extra_index := posmod(home_index - HOMES.size(), EXTRA_RESIDENTS.size())
+	var extra: Dictionary = EXTRA_RESIDENTS[extra_index]
+	var profile: Dictionary = HOMES[posmod(home_index, HOMES.size())].duplicate(true)
+	profile["resident"] = extra["resident"]
+	profile["story"] = extra["story"]
+	var objects: Array = profile.get("objects", [])
+	if objects.size() >= 4:
+		var signature_item: Dictionary = objects[0]
+		signature_item["title"] = extra["first_title"]
+		signature_item["text"] = extra["first_text"]
+		signature_item["color"] = extra["color"]
+		objects[0] = signature_item
+		var note_item: Dictionary = objects[3]
+		note_item["title"] = "Записка жильца"
+		note_item["text"] = extra["note"]
+		objects[3] = note_item
+		profile["objects"] = objects
+	return profile
 
 static func home_count() -> int:
-	return HOMES.size()
+	return HOMES.size() + EXTRA_RESIDENTS.size()
 
 static func all_resident_names() -> PackedStringArray:
 	var names := PackedStringArray()
-	for profile in HOMES:
-		names.append(str(profile.get("resident", "Житель")))
+	for home_index in range(home_count()):
+		names.append(str(home(home_index).get("resident", "Житель")))
 	return names

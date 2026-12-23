@@ -97,10 +97,14 @@ func _initialize() -> void:
         elif view["name"] == "sam_closeup":
             target_node = get_first_node_in_group("sam") as Node3D
         if target_node != null:
-            shot_pos = target_node.global_position + Vector3(0.8, 1.25, 2.8)
-            var target_delta: Vector3 = target_node.global_position + Vector3(0, 1.0, 0) - shot_pos
+            if view["name"] == "sam_closeup":
+                shot_pos = target_node.global_position + Vector3(-0.6, 1.1, -2.8)
+            else:
+                shot_pos = target_node.global_position + Vector3(0.8, 1.25, 2.8)
+            var camera_pos: Vector3 = shot_pos + Vector3(0, 1.62, 0)
+            var target_delta: Vector3 = target_node.global_position + Vector3(0, 1.0, 0) - camera_pos
             shot_yaw = atan2(-target_delta.x, -target_delta.z)
-            shot_pitch = -0.06
+            shot_pitch = atan2(target_delta.y, Vector2(target_delta.x, target_delta.z).length())
         player.global_position = shot_pos
         player.rotation = Vector3(0, shot_yaw, 0)
         if head != null:

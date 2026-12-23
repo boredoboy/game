@@ -72,7 +72,7 @@ func _initialize() -> void:
         {"name": "ending_legalization", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
         {"name": "ending_kcas", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
         {"name": "ending_token", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
-        {"name": "ending_escape", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
+        {"name": "ending_training", "pos": spawn_pos, "yaw": -0.6, "pitch": -0.05},
     ]
     var head: Node3D = player.get("head")
     for view in views:

@@ -60,6 +60,7 @@ func _initialize() -> void:
         {"name": "entrance", "pos": Vector3(16.5, 1.7, -8.6), "yaw": PI * 0.5, "pitch": 0.0},
         {"name": "garages", "pos": Vector3(27, 2.2, 3), "yaw": -PI * 0.5, "pitch": -0.12},
         {"name": "district_street", "pos": Vector3(46.5, 1.8, 7.5), "yaw": -PI * 0.5, "pitch": -0.05},
+        {"name": "district_apartment_blocks", "pos": Vector3(84.0, 1.8, -11.5), "yaw": PI, "pitch": -0.05},
         {"name": "district_flat", "pos": Vector3(79, 0.1, -5.0), "yaw": 0.1, "pitch": -0.05},
         {"name": "district_shop", "pos": Vector3(78, 0.1, 11), "yaw": 0.0, "pitch": -0.05},
         {"name": "district_garage", "pos": Vector3(78, 0.1, 30.2), "yaw": 0.0, "pitch": -0.02},
